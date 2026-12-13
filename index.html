@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>POP HUSS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS: WebRTC peer-to-peer (เครื่องคนสร้างห้องทำหน้าที่เป็นเซิร์ฟเวอร์) -->
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- QR Code สำหรับแชร์ลิงก์ห้อง (ถ้าโหลดไม่ได้ เกมยังเล่นได้ปกติ) -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <!-- ฟอนต์ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Kanit:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+        input { user-select: text; -webkit-user-select: text; }
+        .font-game { font-family: 'Fredoka', 'Kanit', sans-serif; }
+        .pop-text {
+            text-shadow: 0 5px 0 #1e1b4b, -2px -2px 0 #1e1b4b, 2px -2px 0 #1e1b4b, -2px 2px 0 #1e1b4b, 2px 2px 0 #1e1b4b;
+            transition: transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .pop-scale { transform: scale(1.22) rotate(-2deg); }
+        .pop-scale-alt { transform: scale(1.22) rotate(2deg); }
+        /* พื้นหลังเปลี่ยนสีแบบไล่เฉดลื่น ๆ (ตามจำนวน HUSS) */
+        @property --bg-a { syntax: '<color>'; inherits: true; initial-value: #7dd3fc; }
+        @property --bg-b { syntax: '<color>'; inherits: true; initial-value: #0284c7; }
+        .roblox-bg {
+            --bg-a: #7dd3fc;
+            --bg-b: #0284c7;
+            background-color: var(--bg-b);
+            background-image: radial-gradient(circle at 50% 40%, var(--bg-a) 0%, var(--bg-b) 100%);
+            transition: --bg-a 0.9s ease, --bg-b 0.9s ease, background-color 0.9s ease;
+        }
+        .court-floor {
+            background: repeating-linear-gradient(90deg, #d97706 0px, #d97706 48px, #b45309 48px, #b45309 50px);
+            box-shadow: inset 0 12px 20px rgba(0,0,0,0.25);
+        }
+        @keyframes floatUp {
+            0%   { opacity: 1; transform: translate(-50%, 0) scale(0.7) rotate(var(--rot)); }
+            60%  { opacity: 1; transform: translate(-50%, -65px) scale(1.15) rotate(var(--rot)); }
+            100% { opacity: 0; transform: translate(-50%, -100px) scale(0.95) rotate(var(--rot)); }
+        }
+        .floating-huss {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 0.7s cubic-bezier(.2,.9,.3,1) forwards;
+            z-index: 30;
+        }
+
+        /* ===== แผงอันดับ (Leaderboard) ===== */
+        #boardPanel {
+            position: fixed;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            background: rgba(2, 6, 23, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 22px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+            overflow: hidden;
+        }
+        #boardPanel.off { display: none; }
+        @media (min-width: 1024px) {
+            #boardPanel { top: 84px; right: 16px; width: 310px; bottom: 92px; }
+            #gameArea > :not(.court-floor) { transition: transform 0.25s ease; }
+            body.has-board #gameArea > :not(.court-floor) { transform: translateX(-165px); }
+        }
+        @media (max-width: 1023px) {
+            #boardPanel {
+                left: 8px; right: 8px; bottom: 8px; max-height: 64vh;
+                transform: translateY(115%);
+                transition: transform 0.25s ease;
+            }
+            #boardPanel.open { transform: translateY(0); }
+        }
+        .board-row { transition: background-color 0.2s; }
+        .board-bar { transition: width 0.25s ease; }
+        @keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .live-dot { animation: livePulse 1.2s ease-in-out infinite; }
+
+        /* ===== ตัวจับเวลา / นับถอยหลัง / ผลแข่ง ===== */
+        .timer-urgent { background: #dc2626 !important; border-color: #fecaca !important; animation: livePulse 0.5s ease-in-out infinite; }
+        @keyframes cdPop {
+            0% { transform: scale(2); opacity: 0; }
+            30% { transform: scale(0.9); opacity: 1; }
+            45% { transform: scale(1.06); }
+            100% { transform: scale(1); opacity: 0.95; }
+        }
+        .cd-pop { animation: cdPop 0.6s cubic-bezier(.2,.9,.3,1.2) both; }
+        @keyframes cardIn { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+        #resultsModal.flex .results-card { animation: cardIn .35s cubic-bezier(.2,1.3,.4,1) both; }
+
+        /* ===== ฉลองหลัก 100 ===== */
+        @keyframes flashFade { 0% { opacity: .55; } 100% { opacity: 0; } }
+        .flash { position: fixed; inset: 0; background: #fff; pointer-events: none; z-index: 44; animation: flashFade .45s ease-out forwards; }
+        @keyframes bannerPop {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(-6deg); }
+            18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(3deg); }
+            30%  { transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+            80%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: translate(-50%, -75%) scale(.92) rotate(0deg); }
+        }
+        .milestone-banner { position: fixed; left: 50%; top: 40%; z-index: 46; pointer-events: none; text-align: center; animation: bannerPop 1.8s ease-out forwards; }
+        @keyframes confettiFly {
+            0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+        }
+        .confetti { position: fixed; width: 10px; height: 14px; margin: -7px 0 0 -5px; border-radius: 2px; pointer-events: none; z-index: 45; animation: confettiFly 1.3s cubic-bezier(.15,.7,.4,1) forwards; }
+    </style>
+</head>
+<body class="roblox-bg min-h-screen flex flex-col justify-between text-white relative overflow-hidden">
+
+    <!-- ================= แถบเมนูด้านบน ================= -->
+    <header class="w-full max-w-5xl mx-auto px-3 sm:px-4 pt-4 pb-2 flex items-center justify-between gap-2 z-20">
+        <!-- โหมดเล่นคนเดียว -->
+        <div id="brandChip" class="flex items-center gap-2 bg-slate-900/75 backdrop-blur-md px-3.5 py-2 rounded-2xl border-2 border-white/20 shadow-lg">
+            <span class="inline-block w-3.5 h-3.5 rounded-sm bg-red-500 rotate-12 border border-white"></span>
+            <span class="font-extrabold tracking-wide text-sm sm:text-base text-amber-300">ROBLOX HUSS EDITION</span>
+        </div>
+        <!-- โหมดห้อง -->
+        <button id="roomChip" type="button" class="hidden items-center gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-2xl border-2 border-amber-300/60 shadow-lg cursor-pointer active:scale-95 transition-all" title="แชร์ห้อง">
+            <span id="roomRoleIcon" class="text-lg">👑</span>
+            <span class="flex flex-col items-start leading-tight">
+                <span class="text-[10px] sm:text-xs text-slate-300">รหัสห้อง</span>
+                <span id="roomCodeChip" class="font-game font-bold tracking-[0.2em] text-amber-300 text-base sm:text-lg">----</span>
+            </span>
+            <span class="ml-1 bg-white/10 rounded-lg px-2 py-0.5 text-xs sm:text-sm font-bold">👥 <span id="playerCountChip">1</span></span>
+        </button>
+
+        <div class="flex items-center gap-2">
+            <!-- เปิดแผงอันดับ (จอเล็ก) -->
+            <button id="boardToggleBtn" type="button" class="hidden lg:!hidden bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95 transition-all px-3 py-2 rounded-2xl border-2 border-white/30 shadow-lg font-extrabold text-sm cursor-pointer" title="ดูอันดับ">
+                🏆 <span class="hidden sm:inline">อันดับ</span>
+            </button>
+
+            <!-- แต่งตัว -->
+            <button id="wardrobeBtn" type="button" class="bg-sky-400 hover:bg-sky-300 text-slate-950 active:scale-95 transition-all p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border-2 border-white/40 shadow-lg font-extrabold text-sm cursor-pointer flex items-center gap-1.5" title="แต่งตัว">
+                <span class="text-lg leading-none">👕</span><span class="hidden sm:inline">แต่งตัว</span>
+            </button>
+
+            <button id="soundToggleBtn" type="button"
+                class="bg-slate-900/80 hover:bg-slate-800 active:scale-95 transition-all p-2.5 sm:px-4 sm:py-2 rounded-2xl border-2 border-white/25 shadow-lg flex items-center gap-2 cursor-pointer"
+                title="เปิด/ปิดเสียง">
+                <span id="soundIcon" class="text-xl leading-none">🔊</span>
+                <span id="soundLabel" class="hidden sm:inline text-sm font-bold">เสียง: เปิด</span>
+            </button>
+
+            <!-- รีเซ็ต (เฉพาะโหมดคนเดียว) -->
+            <button id="resetBtn" type="button"
+                class="bg-rose-600/90 hover:bg-rose-500 active:scale-95 transition-all p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border-2 border-white/25 shadow-lg text-sm font-bold cursor-pointer"
+                title="รีเซ็ตตัวนับ">
+                🔄 <span class="hidden sm:inline">รีเซ็ต</span>
+            </button>
+
+            <!-- ออกจากห้อง -->
+            <button id="leaveBtn" type="button"
+                class="hidden bg-slate-900/80 hover:bg-rose-600 active:scale-95 transition-all p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border-2 border-white/25 shadow-lg text-sm font-bold cursor-pointer"
+                title="ออกจากห้อง">
+                🚪 <span class="hidden sm:inline">ออกจากห้อง</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- แบนเนอร์แจ้งสถานะการเชื่อมต่อ -->
+    <div id="netBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md bg-rose-600 border-2 border-white/30 rounded-2xl shadow-2xl px-4 py-3 items-center justify-between gap-3">
+        <span id="netBannerText" class="text-sm font-bold">หลุดการเชื่อมต่อ</span>
+        <div class="flex gap-2 shrink-0">
+            <button id="netRetryBtn" type="button" class="bg-white text-rose-700 font-extrabold text-xs px-3 py-1.5 rounded-xl cursor-pointer">เชื่อมต่อใหม่</button>
+            <button id="netLobbyBtn" type="button" class="bg-rose-900/60 text-white font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">กลับหน้าแรก</button>
+        </div>
+    </div>
+
+    <!-- ================= พื้นที่เล่นเกมหลัก ================= -->
+    <main id="gameArea" class="flex-1 flex flex-col items-center justify-between w-full relative cursor-pointer select-none pt-2">
+        <div class="text-center z-20 pointer-events-none px-4">
+            <h1 class="font-game text-4xl sm:text-6xl font-extrabold tracking-wider text-yellow-300 pop-text uppercase">
+                HUSS HUSS HUSS
+            </h1>
+            <div id="counterDisplay" class="font-game text-6xl sm:text-8xl font-extrabold text-white pop-text mt-1 leading-none">0</div>
+            <div class="mt-2 flex flex-col items-center gap-1.5">
+                <div class="inline-flex items-center gap-2 bg-black/40 backdrop-blur-sm px-3.5 py-1 rounded-full text-xs sm:text-sm font-medium text-sky-100 border border-white/15">
+                    <span id="stateBadge" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span id="stateText">เฟรม 1: ยืนถือบาส (คลิก หรือ กดปุ่มใดก็ได้!)</span>
+                </div>
+                <!-- อันดับของผู้เล่น (ฝั่งคนที่ join) -->
+                <div id="rankPill" class="hidden items-center gap-2 bg-amber-400 text-slate-950 px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold border-2 border-white/40 shadow">
+                    <span>🏅</span><span id="rankPillText">อันดับ -</span>
+                </div>
+                <!-- ตัวจับเวลาแข่ง -->
+                <div id="timerBox" class="hidden items-center gap-2 bg-slate-950/80 backdrop-blur-sm border-2 border-white/25 px-4 py-1 rounded-2xl shadow-lg">
+                    <span class="text-xl sm:text-2xl">⏱️</span>
+                    <span id="timerText" class="font-game font-bold text-3xl sm:text-4xl tabular-nums leading-tight">0:30</span>
+                </div>
+                <div id="phaseInfo" class="hidden text-xs sm:text-sm font-bold text-white bg-black/40 rounded-full px-3 py-0.5"></div>
+            </div>
+        </div>
+
+        <div id="characterWrapper" class="relative w-full max-w-lg flex-1 flex items-end justify-center z-10 px-4">
+            <canvas id="mainCanvas" class="w-full max-w-[380px] sm:max-w-[430px] h-auto block drop-shadow-2xl"></canvas>
+            <div id="floatingContainer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
+        </div>
+
+        <div class="w-full h-16 sm:h-20 court-floor border-t-4 border-amber-950 relative z-0 flex items-center justify-center">
+            <div class="w-40 h-2 bg-white/30 rounded-full"></div>
+        </div>
+    </main>
+
+    <!-- ================= แผงอันดับเรียลไทม์ ================= -->
+    <aside id="boardPanel" class="off">
+        <div class="flex items-center justify-between px-4 pt-3.5 pb-2.5 border-b border-white/10">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">🏆</span>
+                <span class="font-extrabold text-amber-300 text-base">อันดับสด</span>
+                <span class="live-dot w-2 h-2 rounded-full bg-rose-500"></span>
+                <span class="text-[11px] text-slate-400 font-bold">LIVE</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-300 bg-white/10 rounded-lg px-2 py-0.5">👥 <span id="boardCount">1</span> คน</span>
+                <button id="boardCloseBtn" type="button" class="lg:hidden w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 font-bold cursor-pointer">✕</button>
+            </div>
+        </div>
+
+        <!-- กล่องแชร์ห้อง (เฉพาะคนสร้างห้อง) -->
+        <div id="shareBox" class="hidden px-4 py-3 border-b border-white/10 bg-white/[0.03]">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <div class="text-[11px] text-slate-400">ให้เพื่อนกรอกรหัสนี้</div>
+                    <div id="shareCode" class="font-game text-3xl font-bold tracking-[0.25em] text-white leading-tight">----</div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <button id="copyLinkBtn" type="button" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-xl cursor-pointer active:scale-95 transition-all">🔗 คัดลอกลิงก์</button>
+                    <button id="qrToggleBtn" type="button" class="bg-white/10 hover:bg-white/20 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer active:scale-95 transition-all">📱 QR Code</button>
+                </div>
+            </div>
+            <div id="qrWrap" class="hidden mt-3 flex-col items-center">
+                <img id="qrImg" alt="QR Code เข้าห้อง" class="w-40 h-40 rounded-xl bg-white p-1.5" style="image-rendering: pixelated;">
+                <div class="text-[11px] text-slate-400 mt-1.5 text-center">สแกนด้วยมือถือเพื่อเข้าห้องทันที</div>
+            </div>
+        </div>
+
+        <ol id="boardList" class="flex-1 overflow-y-auto px-2.5 py-2 space-y-1.5"></ol>
+
+        <!-- ปุ่มควบคุมของคนสร้างห้อง -->
+        <div id="hostControls" class="hidden px-4 py-3 border-t border-white/10 space-y-2.5">
+            <!-- ตั้งเวลาแข่ง -->
+            <div class="space-y-2 pb-3 border-b border-white/10">
+                <div class="text-xs font-extrabold text-amber-300">⏱️ ตั้งเวลาแข่งต่อรอบ</div>
+                <div id="durChips" class="grid grid-cols-5 gap-1.5">
+                    <button type="button" data-dur="0">ไม่จำกัด</button>
+                    <button type="button" data-dur="15">15 วิ</button>
+                    <button type="button" data-dur="30">30 วิ</button>
+                    <button type="button" data-dur="60">1 นาที</button>
+                    <button type="button" data-dur="120">2 นาที</button>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300">
+                    <span>หรือกำหนดเอง</span>
+                    <input id="durInput" type="number" inputmode="numeric" min="5" max="600" step="1" placeholder="45"
+                        class="w-20 bg-slate-800 border-2 border-slate-600 focus:border-amber-400 outline-none rounded-lg px-2 py-1 text-sm font-bold text-white text-center">
+                    <span>วินาที</span>
+                </label>
+                <button id="startRoundBtn" type="button" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base py-2.5 rounded-xl cursor-pointer active:scale-95 transition-all">▶ เริ่มแข่ง!</button>
+                <button id="stopRoundBtn" type="button" class="hidden w-full bg-slate-700 hover:bg-slate-600 font-extrabold text-sm py-2 rounded-xl cursor-pointer active:scale-95 transition-all">⏹ หยุดรอบนี้</button>
+            </div>
+            <label class="flex items-center justify-between gap-3 text-xs text-slate-300 cursor-pointer">
+                <span>ให้ผู้เล่นทุกคนเห็นตารางอันดับนี้</span>
+                <input id="showAllToggle" type="checkbox" class="w-4 h-4 accent-amber-400 cursor-pointer">
+            </label>
+            <button id="resetAllBtn" type="button" class="w-full bg-rose-600 hover:bg-rose-500 font-extrabold text-sm py-2 rounded-xl cursor-pointer active:scale-95 transition-all">🔄 รีเซ็ตคะแนนทุกคน (เริ่มรอบใหม่)</button>
+        </div>
+    </aside>
+
+    <!-- ================= แถบด้านล่าง ================= -->
+    <footer class="w-full bg-slate-950/95 border-t-2 border-slate-700 px-4 py-3 z-30">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-slate-300 text-center sm:text-left">
+                💡 <span class="text-amber-300 font-bold">วิธีเล่น:</span> คลิกเมาส์ แตะหน้าจอ หรือกดคีย์บอร์ดรัวๆ เพื่อสลับเคาะบาสซ้าย-ขวา
+            </p>
+            <button type="button" id="openSpriteBtn"
+                class="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
+                <span>🖼️</span><span>ดูภาพ 3 เฟรม & ดาวน์โหลด PNG</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- ================= หน้าแรก (Lobby) ================= -->
+    <div id="lobby" class="fixed inset-0 z-[60] bg-sky-950/70 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border-2 border-white/15 rounded-3xl p-6 shadow-2xl">
+            <div class="text-center">
+                <div class="text-4xl">🏀</div>
+                <h2 class="font-game text-3xl sm:text-4xl font-extrabold text-yellow-300 pop-text mt-1">HUSS HUSS HUSS</h2>
+                <p class="text-sky-200 text-sm mt-2">เปิดห้อง ชวนเพื่อนมาแข่งเคาะบาส แล้วดูอันดับได้แบบเรียลไทม์</p>
+            </div>
+
+            <label for="nameInput" class="block text-sm font-bold text-slate-300 mt-5 mb-1.5">ชื่อของคุณ</label>
+            <input id="nameInput" type="text" maxlength="16" autocomplete="off" placeholder="เช่น ป๊อป"
+                class="w-full bg-slate-800 border-2 border-slate-600 focus:border-amber-400 outline-none rounded-xl px-4 py-3 text-lg font-bold text-white placeholder:text-slate-500">
+
+            <button id="lobbyWardrobeBtn" type="button" class="mt-3 w-full flex items-center gap-3 bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-sky-400 rounded-xl px-3 py-2 cursor-pointer transition-all">
+                <img id="lobbyAvatar" alt="" class="w-12 h-12 rounded-lg bg-sky-500/30">
+                <span class="flex-1 text-left">
+                    <span class="block font-extrabold text-sky-300">👕 แต่งตัวก่อนเล่น</span>
+                    <span class="block text-xs text-slate-400">หัว · เสื้อ · กางเกง · ลูกบอล อย่างละ 7 แบบ</span>
+                </span>
+                <span class="text-slate-400 text-xl">›</span>
+            </button>
+
+            <button id="createBtn" type="button"
+                class="mt-4 w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-lg py-3 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait">
+                👑 สร้างห้องใหม่
+            </button>
+
+            <div class="flex items-center gap-3 my-4 text-xs text-slate-400">
+                <div class="flex-1 h-px bg-slate-700"></div>หรือเข้าห้องของเพื่อน<div class="flex-1 h-px bg-slate-700"></div>
+            </div>
+
+            <div class="flex gap-2">
+                <input id="codeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="รหัส 4 หลัก"
+                    class="min-w-0 flex-1 bg-slate-800 border-2 border-slate-600 focus:border-sky-400 outline-none rounded-xl px-4 py-3 text-xl font-game font-bold tracking-[0.3em] uppercase text-white placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-sans placeholder:text-base">
+                <button id="joinBtn" type="button"
+                    class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold px-5 rounded-xl shadow-lg active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait">
+                    เข้าร่วม
+                </button>
+            </div>
+
+            <p id="lobbyStatus" class="min-h-[1.5rem] mt-3 text-sm text-center font-bold"></p>
+
+            <button id="soloBtn" type="button" class="w-full text-sm text-slate-400 hover:text-white underline underline-offset-4 cursor-pointer">
+                เล่นคนเดียว (ไม่ต้องสร้างห้อง)
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= Modal 3 เฟรม ================= -->
+    <div id="spriteModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div id="spriteModalCard" class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl text-white relative max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-amber-400">ภาพตัวละคร Roblox Huss ทั้ง 3 เฟรม</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">ดาวน์โหลดแบบรวม 3 เฟรมเรียงกัน หรือแยกทีละเฟรมเป็นไฟล์ PNG พื้นหลังโปร่งใสได้</p>
+                </div>
+                <button type="button" id="closeSpriteBtn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="mt-4">
+                <div class="flex items-center justify-between mb-2 gap-2">
+                    <span class="text-sm font-bold text-sky-300">1. ภาพรวม 3 เฟรมเรียงต่อกัน (Sprite Sheet)</span>
+                    <button type="button" onclick="downloadSpriteSheet()"
+                        class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
+                        <span>⬇️</span> ดาวน์โหลดภาพรวม (.PNG)
+                    </button>
+                </div>
+                <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700 flex justify-center overflow-hidden"
+                     style="background-image: radial-gradient(#475569 1px, transparent 1px); background-size: 14px 14px;">
+                    <canvas id="spriteSheetCanvas" class="w-full h-auto max-h-64 object-contain"></canvas>
+                </div>
+            </div>
+
+            <div class="mt-5">
+                <span class="text-sm font-bold text-sky-300 block mb-2.5">2. แยกดาวน์โหลดทีละเฟรม (พื้นหลังใส)</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-slate-800 rounded-2xl p-3 border border-slate-700 flex flex-col items-center">
+                        <span class="text-xs font-bold bg-slate-700 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">เฟรม 1: ยืนถือบาส</span>
+                        <canvas id="previewFrame1" class="w-36 h-40 object-contain"></canvas>
+                        <button type="button" onclick="downloadSingleFrame(1)" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all active:scale-95 cursor-pointer">⬇️ โหลดเฟรม 1</button>
+                    </div>
+                    <div class="bg-slate-800 rounded-2xl p-3 border border-slate-700 flex flex-col items-center">
+                        <span class="text-xs font-bold bg-slate-700 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">เฟรม 2: เคาะบาสซ้าย</span>
+                        <canvas id="previewFrame2" class="w-36 h-40 object-contain"></canvas>
+                        <button type="button" onclick="downloadSingleFrame(2)" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all active:scale-95 cursor-pointer">⬇️ โหลดเฟรม 2</button>
+                    </div>
+                    <div class="bg-slate-800 rounded-2xl p-3 border border-slate-700 flex flex-col items-center">
+                        <span class="text-xs font-bold bg-slate-700 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">เฟรม 3: เคาะบาสขวา</span>
+                        <canvas id="previewFrame3" class="w-36 h-40 object-contain"></canvas>
+                        <button type="button" onclick="downloadSingleFrame(3)" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all active:scale-95 cursor-pointer">⬇️ โหลดเฟรม 3</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- นับถอยหลัง 3-2-1 -->
+    <div id="countdownOverlay" class="hidden fixed inset-0 z-[55] items-center justify-center pointer-events-none">
+        <div id="countdownText" class="font-game font-extrabold text-yellow-300 pop-text" style="font-size: min(40vw, 15rem); line-height: 1;">3</div>
+    </div>
+
+    <!-- ผลการแข่ง -->
+    <div id="resultsModal" class="hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+        <div class="results-card w-full max-w-sm bg-slate-900 border-2 border-amber-300/50 rounded-3xl p-6 shadow-2xl text-center">
+            <div class="text-5xl">🏆</div>
+            <div class="mt-1 text-amber-300 font-extrabold text-lg">หมดเวลา!</div>
+            <img id="resWinnerAvatar" alt="" class="hidden mx-auto mt-2 w-24 h-24 rounded-2xl bg-sky-500/30 border-2 border-amber-300">
+            <div id="resWinnerLabel" class="mt-2 text-sm text-slate-300">ผู้ชนะคือ</div>
+            <div id="resWinner" class="font-game text-4xl font-extrabold text-yellow-300 pop-text break-words"></div>
+            <div id="resWinnerScore" class="mt-1 text-white font-bold"></div>
+            <ol id="resList" class="mt-4 space-y-1.5 text-left max-h-56 overflow-y-auto"></ol>
+            <div id="resMine" class="mt-3 text-sm font-bold text-sky-300"></div>
+            <div class="mt-5 flex gap-2">
+                <button id="resCloseBtn" type="button" class="flex-1 bg-white/10 hover:bg-white/20 font-bold py-2.5 rounded-xl cursor-pointer">ปิด</button>
+                <button id="resAgainBtn" type="button" class="hidden flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">▶ เล่นอีกรอบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ห้องแต่งตัว -->
+    <div id="wardrobeModal" class="hidden fixed inset-0 z-[75] bg-black/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+        <div class="results-card bg-slate-900 border-2 border-sky-300/40 rounded-3xl w-full max-w-3xl max-h-[94vh] overflow-y-auto shadow-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-sky-300">👕 ห้องแต่งตัว</h2>
+                    <p class="text-xs text-slate-400">เลือกหัว เสื้อ กางเกง และลูกบอลที่ชอบ เพื่อนในห้องจะเห็นชุดของคุณด้วย</p>
+                </div>
+                <button id="wardrobeCloseX" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="mt-4 grid sm:grid-cols-[230px_1fr] gap-4">
+                <div class="flex flex-col items-center">
+                    <div class="w-full max-w-[200px] sm:max-w-none rounded-2xl p-2 border border-white/10" style="background: radial-gradient(circle at 50% 40%, #7dd3fc, #0284c7);">
+                        <canvas id="wardrobePreview" class="w-full h-auto cursor-pointer" title="แตะเพื่อดูท่าเคาะบาส"></canvas>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1.5">แตะตัวละครเพื่อดูท่าเคาะบาส</div>
+                    <button id="wardrobeRandomBtn" type="button" class="mt-2 w-full max-w-[200px] sm:max-w-none bg-violet-500 hover:bg-violet-400 font-extrabold text-sm py-2 rounded-xl cursor-pointer active:scale-95 transition-all">🎲 สุ่มชุด</button>
+                </div>
+                <div>
+                    <div id="wardrobeTabs" class="grid grid-cols-4 gap-1.5"></div>
+                    <div id="wardrobeName" class="mt-3 text-sm font-bold text-amber-300"></div>
+                    <div id="wardrobeGrid" class="mt-2 grid grid-cols-4 gap-2"></div>
+                </div>
+            </div>
+            <button id="wardrobeDoneBtn" type="button" class="mt-4 w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base py-3 rounded-xl cursor-pointer active:scale-[0.98] transition-all">✅ ใส่ชุดนี้เลย!</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] bg-slate-900 border-2 border-white/20 text-white text-sm font-bold px-4 py-2.5 rounded-2xl shadow-2xl"></div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ==========================================
+        // 0. ค่าตั้งต้น
+        // ==========================================
+        const ROOM_PREFIX = 'pophuss-room-v2-';     // นำหน้า Peer ID บนเซิร์ฟเวอร์ PeerJS กันชนกับแอปอื่น
+        const CODE_CHARS = '0123456789';            // รหัสห้องเป็นตัวเลขล้วน น้อง ๆ กรอกง่าย
+        const CODE_LEN = 4;
+        const DEFAULT_DUR = 30;                     // เวลาแข่งเริ่มต้น (วินาที) 0 = ไม่จำกัด
+        const COUNTDOWN_MS = 3000;                  // นับถอยหลัง 3-2-1
+        const END_GRACE_MS = 700;                   // รอคะแนนชุดสุดท้ายที่ยังส่งมาไม่ถึงหลังหมดเวลา
+        const MAX_CPS = 30;                         // จำกัดคลิกสูงสุดต่อวินาที (กันโกง)
+        const GUEST_SEND_MS = 120;                  // ผู้เล่นส่งคะแนนให้ host ทุก ๆ 120ms (เฉพาะเมื่อมีการเปลี่ยนแปลง)
+        const HOST_BROADCAST_MS = 200;              // host ส่งตารางอันดับให้ทุกคนทุก ๆ 200ms
+        const HOST_TICKS = Math.max(1, Math.round(HOST_BROADCAST_MS / GUEST_SEND_MS));
+        const JOIN_TIMEOUT_MS = 12000;
+        const SOUND_FILES = ['sounds/huss-1.mp3', 'sounds/huss-2.mp3', 'sounds/huss-3.mp3'];
+        const PEER_OPTIONS = {
+            debug: 0,
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            }
+        };
+
+        // localStorage / sessionStorage แบบปลอดภัย
+        const store = {
+            get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+            set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+            sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+            sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+        };
+
+        function randomId(len) {
+            let s = '';
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            for (let i = 0; i < len; i++) s += chars[Math.floor(Math.random() * chars.length)];
+            return s;
+        }
+        function genRoomCode() {
+            let s = '';
+            for (let i = 0; i < CODE_LEN; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+            return s;
+        }
+        function cleanCode(v) {
+            return String(v || '').replace(/\D/g, '').slice(0, CODE_LEN);
+        }
+        function cleanName(v) {
+            return (v || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+        }
+
+        // client id ต่อแท็บ (ใช้ sessionStorage เพื่อให้เปิด 2 แท็บแล้วเป็น 2 ผู้เล่นได้ และ refresh แล้วคะแนนยังอยู่)
+        let myClientId = store.sget('pophuss_client_id');
+        if (!myClientId) { myClientId = 'c' + randomId(10); store.sset('pophuss_client_id', myClientId); }
+
+        // ==========================================
+        // 1. สถานะเกม
+        // ==========================================
+        let soloCount = parseInt(store.get('roblox_huss_count', '0'), 10) || 0;
+        let count = soloCount;              // คะแนนที่แสดงอยู่ (โหมดคนเดียว = soloCount, โหมดห้อง = คะแนนในห้อง)
+        let currentFrame = 1;
+        let lastDribbleSide = 3;
+        let idleTimeout = null;
+        let soundEnabled = true;
+
+        const $ = (id) => document.getElementById(id);
+        const counterDisplay = $('counterDisplay');
+        const stateText = $('stateText');
+        const stateBadge = $('stateBadge');
+        const mainCanvas = $('mainCanvas');
+        const mainCtx = mainCanvas.getContext('2d');
+
+        const FRAME_W = 420;
+        const FRAME_H = 460;
+        const DPR = Math.min(2, window.devicePixelRatio || 1); // วาดคมชัดบนจอ Retina
+        mainCanvas.width = Math.round(FRAME_W * DPR);
+        mainCanvas.height = Math.round(FRAME_H * DPR);
+
+        // ฉากพื้นหลังเปลี่ยนสีเมื่อ HUSS ถึง 100 / 200 / 300 / 400 / 500
+        const BG_THEMES = [
+            { at: 0,   a: '#7dd3fc', b: '#0284c7', name: 'ฟ้าใส' },
+            { at: 100, a: '#c4b5fd', b: '#6d28d9', name: 'ม่วงเวทมนตร์' },
+            { at: 200, a: '#f9a8d4', b: '#be185d', name: 'ชมพูซากุระ' },
+            { at: 300, a: '#86efac', b: '#047857', name: 'เขียวป่า' },
+            { at: 400, a: '#fdba74', b: '#c2410c', name: 'ส้มพระอาทิตย์ตก' },
+            { at: 500, a: '#fde047', b: '#1e1b4b', name: 'ตำนานทองคำ' }
+        ];
+        function themeLevel(c) {
+            let lv = 0;
+            for (let i = 0; i < BG_THEMES.length; i++) if (c >= BG_THEMES[i].at) lv = i;
+            return lv;
+        }
+        let currentTheme = -1;
+        function applyTheme(lv) {
+            if (lv === currentTheme) return;
+            currentTheme = lv;
+            document.body.style.setProperty('--bg-a', BG_THEMES[lv].a);
+            document.body.style.setProperty('--bg-b', BG_THEMES[lv].b);
+        }
+
+        function showCount() {
+            counterDisplay.textContent = count.toLocaleString();
+            applyTheme(themeLevel(count));
+        }
+        showCount();
+
+        function toast(msg, ms) {
+            const t = $('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => t.classList.add('hidden'), ms || 1800);
+        }
+
+        // ==========================================
+        // 2. ระบบเสียง: เล่นไฟล์ huss-1 → huss-2 → huss-3 วนตามลำดับ
+        // ==========================================
+        let audioCtx = null;
+        let masterGain = null;
+        let soundIndex = 0;
+        const soundBuffers = [null, null, null];
+        // โหลดไฟล์เสียงล่วงหน้าตั้งแต่เปิดหน้า (ถอดรหัสเมื่อผู้ใช้แตะครั้งแรก)
+        const soundRaw = SOUND_FILES.map((url) =>
+            fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).catch(() => null)
+        );
+        // สำรอง: HTMLAudio (กรณี Web Audio ใช้ไม่ได้)
+        const fallbackAudio = SOUND_FILES.map((url) => { const a = new Audio(url); a.preload = 'auto'; return a; });
+
+        function initAudio() {
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    audioCtx = new AC();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.9;
+                    masterGain.connect(audioCtx.destination);
+                    soundRaw.forEach((p, i) => {
+                        p.then((ab) => {
+                            if (!ab) return;
+                            audioCtx.decodeAudioData(ab.slice(0), (buf) => { soundBuffers[i] = buf; }, () => {});
+                        });
+                    });
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) { /* ignore */ }
+        }
+
+        function playHussSound() {
+            if (!soundEnabled) return;
+            const i = soundIndex;
+            soundIndex = (soundIndex + 1) % SOUND_FILES.length;
+            try {
+                initAudio();
+                const buf = soundBuffers[i];
+                if (audioCtx && buf) {
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = buf;
+                    src.connect(masterGain);
+                    src.start();
+                } else {
+                    const a = fallbackAudio[i].cloneNode();
+                    a.play().catch(() => {});
+                }
+            } catch (e) { console.warn('Audio playback skipped:', e); }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            $('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            $('soundLabel').textContent = soundEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+            if (soundEnabled) { initAudio(); soundIndex = 0; playHussSound(); }
+        }
+
+        function tone(freq, start, dur, vol, type) {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type || 'triangle';
+            o.frequency.setValueAtTime(freq, start);
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+            o.connect(g); g.connect(masterGain);
+            o.start(start); o.stop(start + dur + 0.02);
+        }
+        function beep(freq, dur) { // เสียงนับถอยหลัง
+            if (!soundEnabled) return;
+            try { initAudio(); if (!audioCtx) return; tone(freq, audioCtx.currentTime, dur, 0.14, 'square'); } catch (e) {}
+        }
+        function playFanfare() { // เสียงฉลอง
+            if (!soundEnabled) return;
+            try {
+                initAudio(); if (!audioCtx) return;
+                const t = audioCtx.currentTime;
+                [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.08, 0.24, 0.2));
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 3. ตัวละคร Roblox Huss: โมเดลแบบท่าทาง (pose) + แอนิเมชันสปริงลื่น ๆ
+        // ==========================================
+        const CX = FRAME_W / 2;
+        const GROUND_Y = FRAME_H - 22;
+        const BALL_R = 42;
+        // ---------- ชุดแต่งตัว: หัว / เสื้อ / กางเกง / ลูกบอล อย่างละ 7 แบบ ----------
+        const C_OUT = '#1e1b4b';
+        const SKIN = { base: '#facc15', light: '#fef08a', dark: '#ca8a04' };
+        const HEADS = [
+            { name: 'แก๊ปกลับหลัง', kind: 'cap' },
+            { name: 'มงกุฎราชา', kind: 'crown' },
+            { name: 'ผมตั้งชี้', kind: 'spiky' },
+            { name: 'หมวกไหมพรม', kind: 'beanie' },
+            { name: 'ผ้าคาดหัว', kind: 'headband' },
+            { name: 'หูแมว', kind: 'cat' },
+            { name: 'หมวกไวกิ้ง', kind: 'viking' }
+        ];
+        const SHIRTS = [
+            { name: 'แดง #99',     base: '#ef4444', light: '#f87171', dark: '#b91c1c', trim: '#fef08a', num: '99', text: '#ffffff', numFill: '#fef08a' },
+            { name: 'น้ำเงิน #23',  base: '#2563eb', light: '#60a5fa', dark: '#1e3a8a', trim: '#fbbf24', num: '23', text: '#ffffff', numFill: '#fbbf24' },
+            { name: 'เขียว #7',    base: '#16a34a', light: '#4ade80', dark: '#14532d', trim: '#ffffff', num: '7',  text: '#ffffff', numFill: '#ffffff' },
+            { name: 'ม่วงทอง #24', base: '#7c3aed', light: '#a78bfa', dark: '#4c1d95', trim: '#fbbf24', num: '24', text: '#fde68a', numFill: '#fbbf24' },
+            { name: 'ดำนีออน #0',  base: '#1f2937', light: '#4b5563', dark: '#030712', trim: '#22d3ee', num: '0',  text: '#a3e635', numFill: '#22d3ee' },
+            { name: 'ลายทาง #10',  base: '#f1f5f9', light: '#ffffff', dark: '#cbd5e1', trim: '#1d4ed8', num: '10', text: '#1e3a8a', numFill: '#1d4ed8', numStroke: '#ffffff', stripes: '#93c5fd' },
+            { name: 'ทองคำ #1',    base: '#f59e0b', light: '#fde047', dark: '#b45309', trim: '#ffffff', num: '1',  text: '#7c2d12', numFill: '#ffffff' }
+        ];
+        const PANTS = [
+            { name: 'ดำแถบแดง',   base: '#1e293b', light: '#475569', dark: '#0f172a', stripe: '#ef4444', shoe: '#ef4444' },
+            { name: 'น้ำเงิน',     base: '#1d4ed8', light: '#3b82f6', dark: '#1e3a8a', stripe: '#ffffff', shoe: '#2563eb' },
+            { name: 'ขาวแถบฟ้า',  base: '#e2e8f0', light: '#ffffff', dark: '#94a3b8', stripe: '#2563eb', shoe: '#0ea5e9' },
+            { name: 'ลายพราง',    base: '#4d7c0f', light: '#65a30d', dark: '#365314', stripe: null, shoe: '#4d7c0f', pattern: 'camo' },
+            { name: 'ยีนส์',       base: '#3b5b8c', light: '#5b7fb5', dark: '#1e3a5f', stripe: null, shoe: '#1e3a5f', pattern: 'denim' },
+            { name: 'ชมพู',       base: '#ec4899', light: '#f9a8d4', dark: '#9d174d', stripe: '#ffffff', shoe: '#ec4899' },
+            { name: 'ทองคำ',      base: '#ca8a04', light: '#fde047', dark: '#854d0e', stripe: '#111827', shoe: '#ca8a04' }
+        ];
+        const BALLS = [
+            { name: 'บาสคลาสสิก', kind: 'bb', stops: ['#fdba74', '#fb923c', '#ea580c', '#9a3412'], line: '#1e1b4b' },
+            { name: 'บาสทองคำ',  kind: 'bb', stops: ['#fef9c3', '#fde047', '#eab308', '#854d0e'], line: '#713f12' },
+            { name: 'บาสน้ำแข็ง', kind: 'bb', stops: ['#f0f9ff', '#7dd3fc', '#0ea5e9', '#075985'], line: '#0c4a6e' },
+            { name: 'บาสกาแลกซี่', kind: 'galaxy', stops: ['#c4b5fd', '#7c3aed', '#4c1d95', '#1e1b4b'], line: 'rgba(233,213,255,0.85)' },
+            { name: 'บาสสายรุ้ง', kind: 'rainbow', line: 'rgba(30,27,75,0.85)' },
+            { name: 'ลูกแตงโม',  kind: 'melon', stops: ['#bbf7d0', '#4ade80', '#16a34a', '#14532d'], line: '#14532d' },
+            { name: 'บอลชายหาด', kind: 'beach', line: 'rgba(30,27,75,0.5)' }
+        ];
+        const OUTFIT_PARTS = [
+            { label: 'หัว', icon: '🧢', list: HEADS },
+            { label: 'เสื้อ', icon: '👕', list: SHIRTS },
+            { label: 'กางเกง', icon: '👖', list: PANTS },
+            { label: 'ลูกบอล', icon: '🏀', list: BALLS }
+        ];
+        function normOutfit(o) {
+            const out = [0, 0, 0, 0];
+            if (Array.isArray(o)) {
+                for (let i = 0; i < 4; i++) {
+                    const v = Math.floor(Number(o[i]));
+                    out[i] = v >= 0 && v < OUTFIT_PARTS[i].list.length ? v : 0;
+                }
+            }
+            return out;
+        }
+        function loadOutfit() {
+            try { return normOutfit(JSON.parse(store.get('pophuss_outfit', '[0,0,0,0]'))); } catch (e) { return [0, 0, 0, 0]; }
+        }
+        let myOutfit = loadOutfit();
+        function saveOutfit() { store.set('pophuss_outfit', JSON.stringify(myOutfit)); }
+
+        // ท่าหลัก (ใช้ทั้งแอนิเมชันสดและภาพ PNG 3 เฟรม)
+        const POSE_IDLE = {
+            squat: 0, tilt: 0, headTilt: 0, headX: 0, legRotL: 0, legRotR: 0,
+            armLx: -66, armLy: 0, armLrot: -0.38, armLlen: 88,
+            armRx: 66, armRy: 0, armRrot: 0.38, armRlen: 88,
+            ballX: CX, ballY: 304, ballSX: 1, ballSY: 1, mouth: 0, brow: 0
+        };
+        const POSE_IMPACT_L = { // ตบบาสกระแทกพื้นฝั่งซ้าย
+            squat: 1, tilt: -0.07, headTilt: -0.09, headX: -5, legRotL: 0.08, legRotR: 0.05,
+            armLx: -68, armLy: 6, armLrot: 0.45, armLlen: 88,
+            armRx: 66, armRy: 0, armRrot: -0.75, armRlen: 80,
+            ballX: CX - 108, ballY: GROUND_Y - 37, ballSX: 1.14, ballSY: 0.86, mouth: 1, brow: 1
+        };
+        const POSE_READY_L = { // บาสเด้งกลับขึ้นมาหามือ
+            squat: 0.55, tilt: -0.04, headTilt: -0.05, headX: -3, legRotL: 0.04, legRotR: 0.03,
+            armLx: -68, armLy: 6, armLrot: 0.38, armLlen: 88,
+            armRx: 66, armRy: 0, armRrot: -0.55, armRlen: 82,
+            ballX: CX - 106, ballY: 350, ballSX: 0.97, ballSY: 1.04, mouth: 0.4, brow: 1
+        };
+        function mirrorPose(p) {
+            return Object.assign({}, p, {
+                tilt: -p.tilt, headTilt: -p.headTilt, headX: -p.headX,
+                legRotL: -p.legRotR, legRotR: -p.legRotL,
+                armLx: -p.armRx, armLy: p.armRy, armLrot: -p.armRrot, armLlen: p.armRlen,
+                armRx: -p.armLx, armRy: p.armLy, armRrot: -p.armLrot, armRlen: p.armLlen,
+                ballX: FRAME_W - p.ballX
+            });
+        }
+        const POSE_IMPACT_R = mirrorPose(POSE_IMPACT_L);
+        const POSE_READY_R = mirrorPose(POSE_READY_L);
+        const STATIC_POSES = { 1: POSE_IDLE, 2: POSE_IMPACT_L, 3: POSE_IMPACT_R };
+
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            r = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+        function softShadow(ctx, x, y, rx, ry, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(1, ry / rx);
+            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+            g.addColorStop(0, 'rgba(15,23,42,' + alpha + ')');
+            g.addColorStop(0.6, 'rgba(15,23,42,' + (alpha * 0.55) + ')');
+            g.addColorStop(1, 'rgba(15,23,42,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 0, rx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function hGrad(ctx, x0, x1, light, base, dark) {
+            const g = ctx.createLinearGradient(x0, 0, x1, 0);
+            g.addColorStop(0, light);
+            g.addColorStop(0.42, base);
+            g.addColorStop(1, dark);
+            return g;
+        }
+
+        const RAINBOW = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6'];
+        const GALAXY_STARS = [[-0.5, -0.2, 2.2], [0.3, -0.55, 1.8], [0.55, 0.25, 2.4], [-0.25, 0.5, 1.6], [0.1, 0.08, 1.4], [-0.62, 0.35, 1.5], [0.4, 0.62, 1.3], [-0.1, -0.7, 1.6]];
+
+        function drawBall(ctx, cx, cy, radius, squashX, squashY, def, rot) {
+            def = def || BALLS[0];
+            const R = radius;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(squashX || 1, squashY || 1);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, R, 0, Math.PI * 2);
+            ctx.clip();
+
+            // ลายที่หมุนไปกับลูก
+            ctx.save();
+            ctx.rotate(rot || 0);
+            if (def.kind === 'rainbow') {
+                const g = ctx.createLinearGradient(-R, -R, R, R);
+                RAINBOW.forEach((c, i) => g.addColorStop(i / (RAINBOW.length - 1), c));
+                ctx.fillStyle = g;
+                ctx.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
+            } else if (def.kind === 'beach') {
+                const cols = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ffffff'];
+                for (let i = 0; i < 6; i++) {
+                    ctx.fillStyle = cols[i];
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.arc(0, 0, R + 3, i * Math.PI / 3, (i + 1) * Math.PI / 3);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.strokeStyle = def.line;
+                ctx.lineWidth = 1.5;
+                for (let i = 0; i < 6; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(i * Math.PI / 3) * R, Math.sin(i * Math.PI / 3) * R);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, R * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                const st = def.stops;
+                const g = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.08, 0, 0, R);
+                g.addColorStop(0, st[0]); g.addColorStop(0.35, st[1]); g.addColorStop(0.75, st[2]); g.addColorStop(1, st[3]);
+                ctx.fillStyle = g;
+                ctx.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
+            }
+
+            if (def.kind === 'melon') {
+                ctx.strokeStyle = def.line;
+                ctx.lineWidth = 6;
+                for (let i = -2; i <= 2; i++) {
+                    const x = i * R * 0.42;
+                    ctx.beginPath();
+                    ctx.moveTo(x * 0.6, -R);
+                    ctx.bezierCurveTo(x * 1.25 + 7, -R * 0.35, x * 1.25 - 7, R * 0.35, x * 0.6, R);
+                    ctx.stroke();
+                }
+            } else if (def.kind !== 'beach') {
+                if (def.kind === 'galaxy') {
+                    ctx.fillStyle = '#ffffff';
+                    GALAXY_STARS.forEach(([sx, sy, sr]) => {
+                        ctx.beginPath();
+                        ctx.arc(sx * R, sy * R, sr, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+                ctx.strokeStyle = def.line;
+                ctx.lineWidth = 2.8;
+                ctx.beginPath();
+                ctx.moveTo(-R, 0); ctx.lineTo(R, 0);
+                ctx.moveTo(0, -R); ctx.lineTo(0, R);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(-R * 0.72, 0, R * 0.68, -Math.PI * 0.42, Math.PI * 0.42);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(R * 0.72, 0, R * 0.68, Math.PI * 0.58, Math.PI * 1.42);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // แสงเงาทรงกลม (อยู่กับที่ ไม่หมุนตาม)
+            const sh = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R);
+            sh.addColorStop(0, 'rgba(255,255,255,0.22)');
+            sh.addColorStop(0.55, 'rgba(255,255,255,0)');
+            sh.addColorStop(1, 'rgba(0,0,0,0.26)');
+            ctx.fillStyle = sh;
+            ctx.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, R, 0, Math.PI * 2);
+            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = C_OUT;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.beginPath();
+            ctx.ellipse(-R * 0.34, -R * 0.42, R * 0.26, R * 0.13, -0.55, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // ของบนหัว (วาดในพิกัดของหัว: จุดกลางหัว = 0,0 ขอบบนหัว = -37)
+        function drawHeadwear(ctx, kind) {
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = C_OUT;
+            ctx.lineJoin = 'round';
+            if (kind === 'cap') {
+                const cg = ctx.createLinearGradient(0, -67, 0, -25);
+                cg.addColorStop(0, '#60a5fa'); cg.addColorStop(1, '#2563eb');
+                ctx.fillStyle = cg;
+                ctx.beginPath();
+                ctx.arc(0, -25, 40, Math.PI, 0);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                ctx.beginPath();
+                ctx.ellipse(-14, -49, 11, 5, -0.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#1e40af';
+                drawRoundedRect(ctx, -26, -33, 52, 11, 5.5);
+                ctx.fill(); ctx.stroke();
+            } else if (kind === 'crown') {
+                const g = ctx.createLinearGradient(0, -72, 0, -28);
+                g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#facc15'); g.addColorStop(1, '#ca8a04');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(-31, -30);
+                ctx.lineTo(-36, -62);
+                ctx.lineTo(-18, -46);
+                ctx.lineTo(0, -70);
+                ctx.lineTo(18, -46);
+                ctx.lineTo(36, -62);
+                ctx.lineTo(31, -30);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#eab308';
+                drawRoundedRect(ctx, -33, -39, 66, 11, 4);
+                ctx.fill(); ctx.stroke();
+                ctx.lineWidth = 2.5;
+                [[-36, -62], [0, -70], [36, -62]].forEach(([x, y]) => {
+                    ctx.fillStyle = '#fff7ed';
+                    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                });
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(0, -34, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath(); ctx.arc(-19, -34, 3.2, 0, Math.PI * 2); ctx.arc(19, -34, 3.2, 0, Math.PI * 2); ctx.fill();
+            } else if (kind === 'spiky') {
+                const g = ctx.createLinearGradient(0, -76, 0, -10);
+                g.addColorStop(0, '#92400e'); g.addColorStop(1, '#451a03');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(-41, -8);
+                [[-46, -36], [-37, -42], [-34, -64], [-20, -50], [-8, -76], [4, -54], [18, -72], [24, -50], [38, -62], [37, -42], [46, -36], [41, -8]]
+                    .forEach(([x, y]) => ctx.lineTo(x, y));
+                ctx.quadraticCurveTo(0, -36, -41, -8);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-22, -40); ctx.lineTo(-14, -58);
+                ctx.moveTo(8, -42); ctx.lineTo(14, -58);
+                ctx.stroke();
+            } else if (kind === 'beanie') {
+                const g = ctx.createLinearGradient(0, -68, 0, -26);
+                g.addColorStop(0, '#f87171'); g.addColorStop(1, '#b91c1c');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(0, -26, 41, Math.PI, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.save();
+                ctx.clip();
+                ctx.strokeStyle = 'rgba(127,29,29,0.45)';
+                ctx.lineWidth = 2;
+                for (let x = -33; x <= 33; x += 11) {
+                    ctx.beginPath(); ctx.moveTo(x, -26); ctx.lineTo(x * 0.55, -68); ctx.stroke();
+                }
+                ctx.restore();
+                ctx.strokeStyle = C_OUT; ctx.lineWidth = 3.8;
+                ctx.beginPath(); ctx.arc(0, -26, 41, Math.PI, 0); ctx.closePath(); ctx.stroke();
+                ctx.fillStyle = '#991b1b';
+                drawRoundedRect(ctx, -43, -35, 86, 14, 6);
+                ctx.fill(); ctx.stroke();
+                const pg = ctx.createRadialGradient(-3, -75, 1, 0, -71, 11);
+                pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#e2e8f0');
+                ctx.fillStyle = pg;
+                ctx.beginPath(); ctx.arc(0, -71, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else if (kind === 'headband') {
+                ctx.save();
+                ctx.translate(39, -28);
+                ctx.fillStyle = '#ffffff';
+                ctx.rotate(0.55);
+                drawRoundedRect(ctx, 0, -4, 20, 8, 4); ctx.fill(); ctx.stroke();
+                ctx.rotate(-0.9);
+                drawRoundedRect(ctx, 0, -4, 17, 8, 4); ctx.fill(); ctx.stroke();
+                ctx.restore();
+                ctx.fillStyle = '#ffffff';
+                drawRoundedRect(ctx, -41, -35, 82, 12, 5);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-39, -31, 78, 4);
+            } else if (kind === 'cat') {
+                [-1, 1].forEach((s) => {
+                    ctx.fillStyle = '#fce7f3';
+                    ctx.beginPath();
+                    ctx.moveTo(s * 8, -34); ctx.lineTo(s * 34, -72); ctx.lineTo(s * 39, -28);
+                    ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#f472b6';
+                    ctx.beginPath();
+                    ctx.moveTo(s * 16, -36); ctx.lineTo(s * 32, -61); ctx.lineTo(s * 34, -36);
+                    ctx.closePath(); ctx.fill();
+                });
+                ctx.strokeStyle = '#ec4899';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(0, -14, 40, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+            } else if (kind === 'viking') {
+                [-1, 1].forEach((s) => {
+                    const hg = ctx.createLinearGradient(s * 30, -50, s * 62, -82);
+                    hg.addColorStop(0, '#fde68a'); hg.addColorStop(1, '#fffbeb');
+                    ctx.fillStyle = hg;
+                    ctx.beginPath();
+                    ctx.moveTo(s * 34, -36);
+                    ctx.quadraticCurveTo(s * 68, -40, s * 62, -82);
+                    ctx.quadraticCurveTo(s * 54, -54, s * 30, -54);
+                    ctx.closePath(); ctx.fill(); ctx.stroke();
+                });
+                const g = ctx.createLinearGradient(0, -68, 0, -26);
+                g.addColorStop(0, '#f1f5f9'); g.addColorStop(1, '#64748b');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(0, -26, 42, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#94a3b8';
+                drawRoundedRect(ctx, -6, -67, 12, 36, 5); ctx.fill(); ctx.stroke();
+                drawRoundedRect(ctx, -44, -36, 88, 13, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#475569';
+                [-31, -16, 16, 31].forEach((x) => { ctx.beginPath(); ctx.arc(x, -29.5, 2.2, 0, Math.PI * 2); ctx.fill(); });
+            }
+        }
+
+        // วาดตัวละครจากค่า pose (ทุกค่าเป็นตัวเลข จึงไล่ค่า/สปริงระหว่างท่าได้ลื่น)
+        function drawCharacter(ctx, P, fx) {
+            fx = fx || {};
+            const o = fx.outfit || myOutfit;
+            const HEAD = HEADS[o[0]] || HEADS[0];
+            const SH = SHIRTS[o[1]] || SHIRTS[0];
+            const PT = PANTS[o[2]] || PANTS[0];
+            const BL = BALLS[o[3]] || BALLS[0];
+            const breath = fx.breath || 0;
+            const zoom = fx.zoom || 1;
+            const blink = fx.blink || 0;
+
+            ctx.save();
+            if (zoom !== 1) { ctx.translate(CX, 310); ctx.scale(zoom, zoom); ctx.translate(-CX, -310); }
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = C_OUT;
+
+            const legH = 102 - 16 * P.squat;
+            const legW = 46;
+            const legTopY = GROUND_Y - legH;
+            const torsoW = 104, torsoH = 108;
+            const torsoCY = legTopY - torsoH / 2 + 4 + breath;
+            const headW = 78, headH = 74;
+            const headCY = torsoCY - torsoH / 2 - headH / 2 + 2 + breath * 0.35;
+            const shoulderY = torsoCY - torsoH / 2 + 14;
+
+            // เงาตัว + เงาลูกบอล
+            softShadow(ctx, CX, GROUND_Y + 4, 86 + 14 * P.squat, 14, 0.34);
+            if (!fx.noBall) {
+                const ballBottom = P.ballY + BALL_R * P.ballSY;
+                const k = Math.max(0.25, Math.min(1, 1 - (GROUND_Y - ballBottom) / 230));
+                softShadow(ctx, P.ballX, GROUND_Y + 4, 10 + 30 * k, 3 + 6 * k, 0.42 * k);
+            }
+
+            // ---------- ขา (กางเกง + รองเท้า) ----------
+            function leg(x, rot, outerLeft) {
+                ctx.save();
+                ctx.translate(x, legTopY);
+                ctx.rotate(rot);
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = C_OUT;
+                ctx.fillStyle = hGrad(ctx, -legW / 2, legW / 2, PT.light, PT.base, PT.dark);
+                drawRoundedRect(ctx, -legW / 2, 0, legW, legH, 9);
+                ctx.fill();
+                if (PT.pattern) {
+                    ctx.save();
+                    drawRoundedRect(ctx, -legW / 2, 0, legW, legH, 9);
+                    ctx.clip();
+                    if (PT.pattern === 'camo') {
+                        const blobs = [[-12, 14, 11, 7, '#365314'], [10, 30, 12, 8, '#a16207'], [-8, 50, 13, 7, '#1a2e05'], [12, 66, 10, 6, '#365314'], [-14, 76, 9, 6, '#a16207'], [6, 8, 8, 5, '#a16207']];
+                        blobs.forEach(([bx, by, rx, ry, c]) => {
+                            ctx.fillStyle = c;
+                            ctx.beginPath();
+                            ctx.ellipse(outerLeft ? bx : -bx, by, rx, ry, 0.4, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                    } else if (PT.pattern === 'denim') {
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 1.6;
+                        ctx.setLineDash([4, 3]);
+                        const sx = outerLeft ? -legW / 2 + 7 : legW / 2 - 7;
+                        ctx.beginPath(); ctx.moveTo(sx, 4); ctx.lineTo(sx, legH - 22); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(-legW / 2, 14); ctx.lineTo(legW / 2, 14); ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                        ctx.fillRect(-6, legH * 0.45, 12, 18);
+                    }
+                    ctx.restore();
+                }
+                ctx.strokeStyle = C_OUT;
+                ctx.lineWidth = 3.5;
+                drawRoundedRect(ctx, -legW / 2, 0, legW, legH, 9);
+                ctx.stroke();
+                if (PT.stripe) {
+                    ctx.fillStyle = PT.stripe;
+                    drawRoundedRect(ctx, outerLeft ? -legW / 2 + 5 : legW / 2 - 11, 8, 6, legH - 30, 3);
+                    ctx.fill();
+                }
+                ctx.fillStyle = hGrad(ctx, -legW / 2 - 4, legW / 2 + 4, '#ffffff', '#ffffff', '#cbd5e1');
+                drawRoundedRect(ctx, -legW / 2 - 4, legH - 21, legW + 8, 21, 8);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = PT.shoe;
+                drawRoundedRect(ctx, -legW / 2 - 2, legH - 9, legW + 4, 6, 3);
+                ctx.fill();
+                ctx.restore();
+            }
+            leg(CX - 26, P.legRotL, true);
+            leg(CX + 26, P.legRotR, false);
+
+            // ---------- ลำตัว (เสื้อ) ----------
+            ctx.save();
+            ctx.translate(CX, torsoCY);
+            ctx.rotate(P.tilt);
+            ctx.lineWidth = 3.8;
+            const jg = ctx.createLinearGradient(-torsoW / 2, -torsoH / 2, torsoW / 2, torsoH / 2);
+            jg.addColorStop(0, SH.light);
+            jg.addColorStop(0.45, SH.base);
+            jg.addColorStop(1, SH.dark);
+            ctx.fillStyle = jg;
+            drawRoundedRect(ctx, -torsoW / 2, -torsoH / 2, torsoW, torsoH, 14);
+            ctx.fill();
+            if (SH.stripes) {
+                ctx.save();
+                drawRoundedRect(ctx, -torsoW / 2, -torsoH / 2, torsoW, torsoH, 14);
+                ctx.clip();
+                ctx.fillStyle = SH.stripes;
+                for (let x = -torsoW / 2 + 6; x < torsoW / 2; x += 16) ctx.fillRect(x, -torsoH / 2, 7, torsoH);
+                ctx.restore();
+            }
+            ctx.strokeStyle = C_OUT;
+            drawRoundedRect(ctx, -torsoW / 2, -torsoH / 2, torsoW, torsoH, 14);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.13)';
+            drawRoundedRect(ctx, -torsoW / 2 + 6, -torsoH / 2 + 8, 10, torsoH - 22, 5);
+            ctx.fill();
+            ctx.strokeStyle = SH.trim;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(0, -torsoH / 2, 24, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = SH.text;
+            ctx.font = '800 18px "Fredoka", "Kanit", sans-serif';
+            ctx.fillText('HUSS', 0, -10);
+            ctx.font = '800 32px "Fredoka", sans-serif';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = SH.numStroke || SH.dark;
+            ctx.strokeText(SH.num, 0, 26);
+            ctx.fillStyle = SH.numFill;
+            ctx.fillText(SH.num, 0, 26);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-20, -torsoH / 2 + 4);
+            ctx.quadraticCurveTo(0, -16 - 7 * P.squat, 20, -torsoH / 2 + 4);
+            ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, -torsoH / 2 + 4 + (-16 - 7 * P.squat + torsoH / 2 - 4) * 0.5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // ---------- หัว ----------
+            ctx.save();
+            ctx.translate(CX + P.headX, headCY);
+            ctx.rotate(P.headTilt);
+            ctx.strokeStyle = C_OUT;
+            ctx.lineWidth = 3.8;
+            const hg = ctx.createRadialGradient(-16, -20, 4, 0, 0, 56);
+            hg.addColorStop(0, SKIN.light);
+            hg.addColorStop(0.5, SKIN.base);
+            hg.addColorStop(1, SKIN.dark);
+            ctx.fillStyle = hg;
+            drawRoundedRect(ctx, -headW / 2, -headH / 2, headW, headH, 22);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(244,114,182,0.32)';
+            ctx.beginPath();
+            ctx.ellipse(-24, 9, 7, 4.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(24, 9, 7, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const b = P.brow;
+            ctx.strokeStyle = C_OUT;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-24, lerp(-12, -15, b));
+            ctx.lineTo(lerp(-8, -7, b), lerp(-10, -9, b));
+            ctx.moveTo(lerp(8, 7, b), lerp(-14, -9, b));
+            ctx.lineTo(lerp(25, 24, b), lerp(-18, -15, b));
+            ctx.stroke();
+
+            const eyeRy = 6 * (1 - 0.88 * blink);
+            ctx.fillStyle = C_OUT;
+            ctx.beginPath();
+            ctx.ellipse(-15, -2, 4.6, eyeRy, 0, 0, Math.PI * 2);
+            ctx.ellipse(15, -2, 4.6, eyeRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (blink < 0.5) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-16.5, -4, 1.8, 0, Math.PI * 2);
+                ctx.arc(13.5, -4, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const m = clamp01(P.mouth);
+            if (m < 0.98) {
+                ctx.globalAlpha = 1 - m;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-16, 15);
+                ctx.quadraticCurveTo(2, 21, 20, 11);
+                ctx.stroke();
+            }
+            if (m > 0.02) {
+                ctx.globalAlpha = clamp01(m * 1.5);
+                const s = 0.5 + 0.5 * m;
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath();
+                ctx.ellipse(0, 17, 13 * s, 11 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#f87171';
+                ctx.beginPath();
+                ctx.ellipse(0, 17 + 4 * s, 8 * s, 5 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            drawHeadwear(ctx, HEAD.kind);
+            ctx.restore();
+
+            // ---------- แขน ----------
+            function arm(x, y, rot, len) {
+                ctx.save();
+                ctx.translate(CX + x, shoulderY + y);
+                ctx.rotate(rot);
+                ctx.lineWidth = 3.8;
+                ctx.strokeStyle = C_OUT;
+                ctx.fillStyle = hGrad(ctx, -18, 18, SKIN.light, SKIN.base, SKIN.dark);
+                drawRoundedRect(ctx, -18, 0, 36, len, 13);
+                ctx.fill(); ctx.stroke();
+                ctx.restore();
+            }
+            arm(P.armLx, P.armLy, P.armLrot, P.armLlen);
+            arm(P.armRx, P.armRy, P.armRrot, P.armRlen);
+
+            // ---------- ลูกบอล (หมุนตามการเคลื่อนที่) ----------
+            if (!fx.noBall) {
+                const rot = (P.ballY - 304) * 0.035 + (P.ballX - CX) * 0.012;
+                drawBall(ctx, P.ballX, P.ballY + breath, BALL_R, P.ballSX, P.ballSY, BL, rot);
+            }
+
+            if (fx.impact > 0.01) {
+                drawImpactEffects(ctx, CX + fx.impactSide * 108, GROUND_Y - 37, fx.impactSide, fx.impact);
+            }
+            ctx.restore();
+        }
+
+        // รูปโปรไฟล์จิ๋ว (หัว + ไหล่) สำหรับตารางอันดับ / หน้าสรุปผล
+        const avatarCache = new Map();
+        function avatarURL(o) {
+            o = normOutfit(o);
+            const key = o.join('');
+            if (avatarCache.has(key)) return avatarCache.get(key);
+            const S = 96, x0 = 115, y0 = 108, span = 190, k = S / span;
+            const c = document.createElement('canvas');
+            c.width = S; c.height = S;
+            const ctx = c.getContext('2d');
+            ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+            drawCharacter(ctx, POSE_IDLE, { outfit: o });
+            let url = '';
+            try { url = c.toDataURL('image/png'); } catch (e) {}
+            avatarCache.set(key, url);
+            return url;
+        }
+
+        function drawImpactEffects(ctx, bx, by, dir, a) {
+            const grow = 1 - a; // 0 ตอนเริ่ม → 1 ตอนจางหาย
+            ctx.save();
+            ctx.globalAlpha = clamp01(a * 1.3);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 4;
+            const spread = 10 * grow;
+            ctx.beginPath();
+            ctx.moveTo(bx - 48 - spread, by + 20);
+            ctx.lineTo(bx - 66 - spread * 1.6, by + 6 - spread * 0.5);
+            ctx.moveTo(bx + 48 + spread, by + 20);
+            ctx.lineTo(bx + 66 + spread * 1.6, by + 6 - spread * 0.5);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(bx - 16, by - 52 - spread); ctx.lineTo(bx - 16, by - 78 - spread);
+            ctx.moveTo(bx + 16, by - 52 - spread); ctx.lineTo(bx + 16, by - 78 - spread);
+            ctx.stroke();
+            ctx.translate(bx + dir * 12, by - 95 - 16 * grow);
+            ctx.rotate(dir * -0.15);
+            const sc = 0.9 + 0.25 * Math.sin(Math.min(1, grow * 3) * Math.PI) + 0.1;
+            ctx.scale(sc, sc);
+            ctx.font = '800 26px "Fredoka", "Kanit", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#0f172a';
+            ctx.strokeText('HUSS!', 0, 0);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('HUSS!', 0, 0);
+            ctx.restore();
+        }
+
+        // วาดเฟรมนิ่ง (ใช้กับภาพ PNG) — scale = ความละเอียด (2 = คมชัด 2 เท่า)
+        function renderRobloxHussFrame(ctx, frame, scale) {
+            scale = scale || 1;
+            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            ctx.clearRect(0, 0, FRAME_W, FRAME_H);
+            drawCharacter(ctx, STATIC_POSES[frame], { impact: frame === 1 ? 0 : 1, impactSide: frame === 2 ? -1 : 1 });
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+
+        // ---------- เครื่องยนต์แอนิเมชันสปริง ----------
+        const ANIM_KEYS = Object.keys(POSE_IDLE);
+        const BALL_KEYS = { ballX: 1, ballY: 1, ballSX: 1, ballSY: 1 };
+        const FACE_KEYS = { mouth: 1, brow: 1 };
+        const anim = {
+            cur: Object.assign({}, POSE_IDLE),
+            vel: {},
+            target: POSE_IDLE,
+            stiff: 1,
+            zoom: 1, zoomVel: 0,
+            impact: 0, impactSide: -1, impactAt: 0,
+            blink: 0, blinkStart: 0, nextBlink: 0,
+            last: 0
+        };
+        ANIM_KEYS.forEach((k) => { anim.vel[k] = 0; });
+        let relaxTimer = null;
+
+        function stepAnim(dt) {
+            const sm = anim.stiff;
+            for (let i = 0; i < ANIM_KEYS.length; i++) {
+                const key = ANIM_KEYS[i];
+                let K, Z;
+                if (BALL_KEYS[key]) { K = 1500 * sm; Z = 0.72; }
+                else if (FACE_KEYS[key]) { K = 900 * sm; Z = 1; }
+                else { K = 620 * sm; Z = 0.58; }
+                const c = 2 * Math.sqrt(K) * Z;
+                const acc = K * (anim.target[key] - anim.cur[key]) - c * anim.vel[key];
+                anim.vel[key] += acc * dt;
+                anim.cur[key] += anim.vel[key] * dt;
+            }
+            // ลูกบาสไม่จมพื้น
+            const maxBallY = GROUND_Y - BALL_R * anim.cur.ballSY;
+            if (anim.cur.ballY > maxBallY) {
+                anim.cur.ballY = maxBallY;
+                if (anim.vel.ballY > 0) anim.vel.ballY *= -0.25;
+            }
+            // กล้องซูม (สปริงกลับไปที่ 1)
+            const ZK = 320, ZC = 2 * Math.sqrt(ZK) * 0.5;
+            anim.zoomVel += (ZK * (1 - anim.zoom) - ZC * anim.zoomVel) * dt;
+            anim.zoom += anim.zoomVel * dt;
+            if (anim.zoom > 1.13) { anim.zoom = 1.13; anim.zoomVel = Math.min(0, anim.zoomVel); }
+            if (anim.zoom < 0.97) { anim.zoom = 0.97; anim.zoomVel = Math.max(0, anim.zoomVel); }
+            anim.impact = Math.max(0, anim.impact - dt * 3.2);
+        }
+
+        function animLoop(now) {
+            if (!anim.last) { anim.last = now; anim.nextBlink = now + 2500; }
+            const dt = Math.min(0.05, (now - anim.last) / 1000);
+            anim.last = now;
+            const steps = Math.max(1, Math.ceil(dt * 240));
+            for (let i = 0; i < steps; i++) stepAnim(dt / steps);
+
+            if (anim.impactAt && now >= anim.impactAt) { anim.impact = 1; anim.impactAt = 0; }
+
+            // กระพริบตาเป็นระยะ
+            if (!anim.blinkStart && now >= anim.nextBlink) anim.blinkStart = now;
+            if (anim.blinkStart) {
+                const bt = (now - anim.blinkStart) / 150;
+                anim.blink = bt < 1 ? Math.sin(bt * Math.PI) : 0;
+                if (bt >= 1) { anim.blinkStart = 0; anim.nextBlink = now + 2200 + Math.random() * 3200; }
+            }
+
+            // หายใจเบา ๆ ตอนยืนนิ่ง
+            const idleW = Math.max(0, 1 - anim.cur.squat * 1.6);
+            const breath = Math.sin(now / 1000 * 2.4) * 2.2 * idleW;
+            // บาสยืดตามความเร็ว (stretch) ให้ดูมีน้ำหนัก
+            const stretch = 1 + Math.min(0.12, Math.abs(anim.vel.ballY) / 3500);
+            const P = Object.assign({}, anim.cur, {
+                ballSY: anim.cur.ballSY * stretch,
+                ballSX: anim.cur.ballSX / stretch
+            });
+
+            mainCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            mainCtx.clearRect(0, 0, FRAME_W, FRAME_H);
+            drawCharacter(mainCtx, P, { breath, zoom: anim.zoom, impact: anim.impact, impactSide: anim.impactSide, blink: anim.blink });
+            requestAnimationFrame(animLoop);
+        }
+
+        function poseImpact(frame) {
+            const left = frame === 2;
+            anim.target = left ? POSE_IMPACT_L : POSE_IMPACT_R;
+            anim.stiff = 1.7;
+            anim.impactAt = performance.now() + 60; // ให้เอฟเฟกต์ HUSS! โผล่ตอนบาสแตะพื้นพอดี
+            anim.impactSide = left ? -1 : 1;
+            anim.zoomVel += 1.5; // ซูมเข้าเล็กน้อยทุกครั้งที่ HUSS
+            clearTimeout(relaxTimer);
+            relaxTimer = setTimeout(() => {
+                anim.target = left ? POSE_READY_L : POSE_READY_R;
+                anim.stiff = 1;
+            }, 110);
+        }
+        function poseIdle() {
+            clearTimeout(relaxTimer);
+            anim.target = POSE_IDLE;
+            anim.stiff = 0.6;
+        }
+
+        // ==========================================
+        // 4. ระบบสลับเฟรมแบบ Popcat
+        // ==========================================
+        function setFrame(frameNumber) {
+            currentFrame = frameNumber;
+            if (frameNumber === 1) {
+                poseIdle();
+                stateBadge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                stateText.textContent = 'เฟรม 1: ยืนถือบาส (พร้อมเคาะ!)';
+            } else {
+                poseImpact(frameNumber);
+                stateBadge.className = 'w-2.5 h-2.5 rounded-full animate-ping ' + (frameNumber === 2 ? 'bg-amber-400' : 'bg-rose-400');
+                stateText.textContent = frameNumber === 2 ? 'เฟรม 2: เคาะบาสซ้าย! (HUSS!)' : 'เฟรม 3: เคาะบาสขวา! (HUSS!)';
+            }
+        }
+
+        function spawnFloatingText(frameNumber) {
+            const container = $('floatingContainer');
+            const el = document.createElement('div');
+            const words = ['HUSS!', 'HUSS!!', 'ตบ!', 'ปึ้ก!'];
+            el.className = 'floating-huss font-game font-extrabold text-2xl sm:text-3xl text-yellow-300 pop-text';
+            el.style.left = (frameNumber === 2 ? 24 : 76) + (Math.random() * 6 - 3) + '%';
+            el.style.bottom = (124 + Math.random() * 16) + 'px';
+            el.style.setProperty('--rot', (frameNumber === 2 ? -14 : 14) + (Math.random() * 8 - 4) + 'deg');
+            el.textContent = words[Math.floor(Math.random() * words.length)];
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 720);
+        }
+
+        function popCounter(dir) {
+            if (!counterDisplay.animate) return;
+            counterDisplay.animate([
+                { transform: 'scale(1.28) rotate(' + (dir * 3) + 'deg)' },
+                { transform: 'scale(1) rotate(0deg)' }
+            ], { duration: 300, easing: 'cubic-bezier(.18,1.5,.4,1)' });
+        }
+
+        // ฉลองเมื่อถึง 100 / 200 / 300 / 400 / 500
+        function celebrateMilestone(lv) {
+            const t = BG_THEMES[lv];
+            const flash = document.createElement('div');
+            flash.className = 'flash';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 520);
+
+            const banner = document.createElement('div');
+            banner.className = 'milestone-banner';
+            const big = document.createElement('div');
+            big.className = 'font-game font-extrabold text-6xl sm:text-8xl text-white pop-text whitespace-nowrap';
+            big.textContent = t.at + ' HUSS!';
+            const sub = document.createElement('div');
+            sub.className = 'mt-2 inline-block bg-black/45 rounded-full px-4 py-1 text-sm sm:text-base font-extrabold text-yellow-200';
+            sub.textContent = '🎉 ปลดล็อกฉาก: ' + t.name;
+            banner.appendChild(big);
+            banner.appendChild(sub);
+            document.body.appendChild(banner);
+            setTimeout(() => banner.remove(), 1900);
+
+            const rect = mainCanvas.getBoundingClientRect();
+            const ox = rect.left + rect.width / 2;
+            const oy = rect.top + rect.height * 0.45;
+            const colors = ['#fde047', '#f472b6', '#60a5fa', '#34d399', '#fb923c', '#ffffff', t.a];
+            for (let i = 0; i < 46; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 140 + Math.random() * 300;
+                c.style.left = ox + 'px';
+                c.style.top = oy + 'px';
+                c.style.background = colors[i % colors.length];
+                c.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+                c.style.setProperty('--dy', (Math.sin(ang) * dist * 0.8 + 140).toFixed(0) + 'px');
+                c.style.setProperty('--rot', (Math.random() * 900 - 450).toFixed(0) + 'deg');
+                c.style.animationDelay = (Math.random() * 90).toFixed(0) + 'ms';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 1600);
+            }
+            anim.zoomVel += 2.2;
+            playFanfare();
+        }
+
+        function triggerDribbleAction() {
+            if (net.mode === 'guest' && !net.joined) return; // ยังไม่ได้เชื่อมต่อห้อง
+            const nextFrame = lastDribbleSide === 2 ? 3 : 2;
+
+            if (canCount()) {
+                const lvBefore = themeLevel(count);
+                count += 1;
+                showCount();
+                if (net.mode === 'solo') {
+                    soloCount = count;
+                    store.set('roblox_huss_count', String(soloCount));
+                } else if (net.mode === 'host') {
+                    hostAddOwnClick();
+                } else if (net.mode === 'guest') {
+                    net.scoreDirty = true;
+                }
+                popCounter(nextFrame === 2 ? -1 : 1);
+                const lvAfter = themeLevel(count);
+                if (lvAfter > lvBefore) celebrateMilestone(lvAfter);
+            }
+
+            lastDribbleSide = nextFrame;
+            setFrame(nextFrame);
+            playHussSound();
+            spawnFloatingText(nextFrame);
+
+            // หยุดกดเกิน 1.5 วินาที → กลับไปยืนถือบาส และเริ่มลำดับเสียงใหม่ที่ huss-1
+            if (idleTimeout) clearTimeout(idleTimeout);
+            idleTimeout = setTimeout(() => { setFrame(1); soundIndex = 0; }, 1500);
+        }
+
+        const gameArea = $('gameArea');
+        gameArea.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            if (isOverlayOpen()) return;
+            triggerDribbleAction();
+        });
+
+        let keyIsDown = false;
+        window.addEventListener('keydown', (e) => {
+            if (wardrobeOpen()) { if (e.key === 'Escape') closeWardrobe(); return; }
+            const spriteOpen = !$('spriteModal').classList.contains('hidden');
+            if (spriteOpen) { if (e.key === 'Escape') closeSpriteModal(); return; }
+            if (!$('resultsModal').classList.contains('hidden')) {
+                if (e.key === 'Escape' || e.key === 'Enter') hideResults();
+                return;
+            }
+            if (!$('lobby').classList.contains('hidden')) {
+                if (e.key === 'Enter' && document.activeElement === $('codeInput')) joinRoomFromLobby();
+                else if (e.key === 'Enter' && document.activeElement === $('nameInput') && pendingJoinCode) joinRoomFromLobby();
+                return;
+            }
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            // ปุ่มที่โฟกัสค้างอยู่ไม่ควรถูกกดซ้ำด้วย Space/Enter ระหว่างเล่น
+            if (tag === 'BUTTON') { e.preventDefault(); e.target.blur(); }
+            if (e.key === ' ' ) e.preventDefault();
+            if (keyIsDown || e.repeat) return;
+            keyIsDown = true;
+            triggerDribbleAction();
+        });
+        window.addEventListener('keyup', () => { keyIsDown = false; });
+
+        function isOverlayOpen() {
+            return !$('lobby').classList.contains('hidden') || !$('spriteModal').classList.contains('hidden') ||
+                !$('resultsModal').classList.contains('hidden') || wardrobeOpen();
+        }
+
+        // ==========================================
+        // 5. ระบบห้อง Multiplayer (PeerJS / WebRTC)
+        // ==========================================
+        //  - คนสร้างห้อง (host) ลงทะเบียน Peer ID = ROOM_PREFIX + รหัสห้อง
+        //  - ผู้เล่นอื่น (guest) ต่อ WebRTC DataChannel ตรงเข้าเครื่อง host
+        //  - guest ส่งคะแนน → host รวมคะแนน จัดอันดับ แล้วส่งกลับให้ทุกคน
+        //  ข้อความ guest→host: {t:'join', id, name} | {t:'score', s, r}
+        //  ข้อความ host→guest: {t:'welcome', ...} | {t:'board', ...} | {t:'reset', r} | {t:'sync', s}
+        const net = {
+            mode: 'solo',       // 'solo' | 'host' | 'guest'
+            peer: null,
+            code: null,
+            myName: '',
+            round: 1,
+            // host
+            players: new Map(), // clientId -> {id, name, score, online, isHost, conn, lastAt}
+            conns: new Map(),   // peerId -> {conn, clientId}
+            showAll: false,
+            boardDirty: false,
+            // guest
+            hostConn: null,
+            joined: false,
+            scoreDirty: false,
+            lastBoard: null,
+            joinTimer: null,
+            intentionalLeave: false
+        };
+        let netInterval = null;
+        const timer = { dur: DEFAULT_DUR, phase: 'free', endsAt: 0, phaseTimer: null, finishTimer: null, acceptUntil: 0, goFlashUntil: 0 };
+
+        function peerAvailable() {
+            if (typeof Peer === 'undefined') {
+                setLobbyStatus('โหลดระบบห้องไม่สำเร็จ (PeerJS) ลองรีเฟรชหน้า หรือตรวจอินเทอร์เน็ต', 'err');
+                return false;
+            }
+            return true;
+        }
+
+        function shareLink() {
+            return location.origin + location.pathname + '?room=' + net.code;
+        }
+
+        // ---------- HOST ----------
+        function createRoom() {
+            const name = requireName(); if (!name) return;
+            if (!peerAvailable()) return;
+            initAudio();
+            setLobbyBusy(true);
+            setLobbyStatus('กำลังสร้างห้อง...', 'info');
+            tryCreatePeer(name, 0);
+        }
+
+        function tryCreatePeer(name, attempt) {
+            const code = genRoomCode();
+            const peer = new Peer(ROOM_PREFIX + code, PEER_OPTIONS);
+            let opened = false;
+
+            peer.on('open', () => {
+                opened = true;
+                net.peer = peer;
+                startHost(name, code);
+            });
+            peer.on('connection', (conn) => hostHandleConnection(conn));
+            peer.on('disconnected', () => {
+                // หลุดจากเซิร์ฟเวอร์จับคู่ (signaling) — คนที่เชื่อมแล้วยังเล่นต่อได้ แต่คนใหม่จะเข้าไม่ได้ จึงลองต่อใหม่
+                if (net.mode === 'host' && !peer.destroyed) {
+                    setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 1000);
+                }
+            });
+            peer.on('error', (err) => {
+                if (!opened) {
+                    peer.destroy();
+                    if (err.type === 'unavailable-id' && attempt < 5) return tryCreatePeer(name, attempt + 1);
+                    setLobbyBusy(false);
+                    setLobbyStatus('สร้างห้องไม่สำเร็จ: ' + describePeerError(err), 'err');
+                } else {
+                    console.warn('[host] peer error', err.type, err);
+                }
+            });
+        }
+
+        function startHost(name, code) {
+            net.mode = 'host';
+            net.code = code;
+            net.myName = name;
+            net.round = 1;
+            net.players.clear();
+            net.conns.clear();
+            net.players.set(myClientId, { id: myClientId, name, score: 0, online: true, isHost: true, lastAt: Date.now(), outfit: myOutfit.slice() });
+            net.boardDirty = true;
+
+            count = 0; showCount(); setFrame(1);
+            history.replaceState(null, '', location.pathname);
+            timer.dur = DEFAULT_DUR;
+            enterRoomUI();
+            setPhase(timer.dur > 0 ? 'ready' : 'free', 0);
+            startNetLoop();
+            renderBoard();
+            toast('สร้างห้อง ' + code + ' แล้ว! ส่งรหัสให้เพื่อนได้เลย', 2600);
+        }
+
+        function hostHandleConnection(conn) {
+            conn.on('data', (msg) => hostOnMessage(conn, msg));
+            conn.on('close', () => hostOnClose(conn));
+            conn.on('error', () => hostOnClose(conn));
+        }
+
+        function hostOnMessage(conn, msg) {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.t === 'join') {
+                let id = typeof msg.id === 'string' ? msg.id.slice(0, 40) : 'c' + randomId(10);
+                const name = cleanName(msg.name) || 'ผู้เล่น';
+                let p = net.players.get(id);
+                // client id ซ้ำกับคนที่ออนไลน์อยู่ (เช่น duplicate tab) → ออก id ใหม่ให้
+                if (p && (p.isHost || (p.online && p.conn && p.conn !== conn && p.conn.open))) {
+                    id = 'c' + randomId(10);
+                    p = null;
+                }
+                if (p) {
+                    p.name = name; p.online = true; p.conn = conn; p.lastAt = Date.now(); p.outfit = normOutfit(msg.o);
+                } else {
+                    p = { id, name, score: 0, online: true, isHost: false, conn, lastAt: Date.now(), outfit: normOutfit(msg.o) };
+                    net.players.set(id, p);
+                    toast('👋 ' + name + ' เข้าห้องแล้ว');
+                }
+                net.conns.set(conn.peer, { conn, clientId: id });
+                safeSend(conn, {
+                    t: 'welcome', id, code: net.code, host: net.myName, round: net.round, s: p.score,
+                    phase: timer.phase, dur: timer.dur, ms: timer.endsAt ? Math.max(0, timer.endsAt - Date.now()) : 0
+                });
+                net.boardDirty = true;
+                return;
+            }
+
+            const entry = net.conns.get(conn.peer);
+            if (!entry) return;
+            const p = net.players.get(entry.clientId);
+            if (!p) return;
+
+            if (msg.t === 'outfit') {
+                p.outfit = normOutfit(msg.o);
+                net.boardDirty = true;
+                return;
+            }
+
+            if (msg.t === 'score') {
+                if (msg.r !== net.round) return; // คะแนนจากรอบเก่า (ก่อนรีเซ็ต)
+                const s = Math.floor(Number(msg.s));
+                if (!isFinite(s)) return;
+                if (!hostAccepting()) { if (s !== p.score) safeSend(conn, { t: 'sync', s: p.score }); return; }
+                const now = Date.now();
+                const dt = Math.max(0, (now - p.lastAt) / 1000);
+                let delta = s - p.score;
+                if (delta === 0) return;
+                let needSync = false;
+                if (delta < 0) { needSync = true; delta = 0; }
+                const maxDelta = Math.ceil(dt * MAX_CPS) + 3;
+                if (delta > maxDelta) { delta = maxDelta; needSync = true; }
+                p.score += delta;
+                p.lastAt = now;
+                net.boardDirty = true;
+                if (needSync) safeSend(conn, { t: 'sync', s: p.score });
+            }
+        }
+
+        function hostOnClose(conn) {
+            const entry = net.conns.get(conn.peer);
+            if (!entry) return;
+            net.conns.delete(conn.peer);
+            const p = net.players.get(entry.clientId);
+            if (p && p.conn === conn) {
+                p.online = false;
+                p.conn = null;
+                net.boardDirty = true;
+            }
+        }
+
+        function hostAddOwnClick() {
+            const me = net.players.get(myClientId);
+            if (me) { me.score = count; net.boardDirty = true; }
+        }
+
+        function sortedBoard() {
+            return Array.from(net.players.values())
+                .sort((a, b) => (b.score - a.score) || (b.online - a.online) || a.name.localeCompare(b.name))
+                .map((p) => ({ id: p.id, name: p.name, s: p.score, on: p.online, h: !!p.isHost, o: p.outfit || [0, 0, 0, 0] }));
+        }
+
+        function hostBroadcast() {
+            const board = sortedBoard();
+            const total = board.length;
+            const leader = board[0] ? { name: board[0].name, s: board[0].s } : null;
+            net.conns.forEach(({ conn, clientId }) => {
+                const rank = board.findIndex((b) => b.id === clientId) + 1;
+                safeSend(conn, {
+                    t: 'board', r: net.round, rank, total, leader,
+                    full: net.showAll ? board : null
+                });
+            });
+            return board;
+        }
+
+        function hostResetAll() {
+            if (!confirm('รีเซ็ตคะแนนของทุกคนในห้องเป็น 0 และเริ่มรอบใหม่?')) return;
+            clearTimeout(timer.finishTimer);
+            hideResults();
+            hostClearScores();
+            setPhase(timer.dur > 0 ? 'ready' : 'free', 0);
+            net.conns.forEach(({ conn }) => safeSend(conn, { t: 'reset', r: net.round, phase: timer.phase, dur: timer.dur }));
+            toast('รีเซ็ตแล้ว! คะแนนทุกคนเป็น 0');
+        }
+
+        // ---------- GUEST ----------
+        let pendingJoinCode = null;
+
+        function joinRoomFromLobby() {
+            const code = cleanCode($('codeInput').value);
+            if (code.length !== CODE_LEN) {
+                setLobbyStatus('กรอกรหัสห้อง ' + CODE_LEN + ' ตัวให้ครบก่อนนะ', 'err');
+                $('codeInput').focus();
+                return;
+            }
+            const name = requireName(); if (!name) return;
+            if (!peerAvailable()) return;
+            initAudio();
+            joinRoom(code, name);
+        }
+
+        function joinRoom(code, name) {
+            teardownPeer();
+            setLobbyBusy(true);
+            setLobbyStatus('กำลังเข้าห้อง ' + code + '...', 'info');
+            net.mode = 'guest';
+            net.code = code;
+            net.myName = name;
+            net.joined = false;
+            net.intentionalLeave = false;
+
+            const peer = new Peer(undefined, PEER_OPTIONS);
+            net.peer = peer;
+
+            clearTimeout(net.joinTimer);
+            net.joinTimer = setTimeout(() => {
+                if (!net.joined && net.peer === peer) {
+                    guestFail('เชื่อมต่อห้องไม่สำเร็จ (หมดเวลา) — ตรวจรหัสห้อง หรือให้คนสร้างห้องเปิดหน้าเว็บค้างไว้');
+                }
+            }, JOIN_TIMEOUT_MS);
+
+            peer.on('open', () => {
+                const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
+                net.hostConn = conn;
+                conn.on('open', () => {
+                    safeSend(conn, { t: 'join', id: myClientId, name, o: myOutfit });
+                });
+                conn.on('data', (msg) => guestOnMessage(msg));
+                conn.on('close', () => guestOnHostLost(peer));
+                conn.on('error', () => guestOnHostLost(peer));
+            });
+            peer.on('error', (err) => {
+                if (net.peer !== peer) return;
+                if (!net.joined) {
+                    guestFail(err.type === 'peer-unavailable'
+                        ? 'ไม่พบห้อง ' + code + ' (รหัสผิด หรือคนสร้างห้องปิดไปแล้ว)'
+                        : 'เข้าห้องไม่สำเร็จ: ' + describePeerError(err));
+                } else if (err.type === 'peer-unavailable' || err.type === 'network') {
+                    guestOnHostLost(peer);
+                }
+            });
+        }
+
+        function guestOnMessage(msg) {
+            if (!msg || typeof msg !== 'object') return;
+            switch (msg.t) {
+                case 'welcome': {
+                    clearTimeout(net.joinTimer);
+                    if (msg.id && msg.id !== myClientId) { myClientId = msg.id; store.sset('pophuss_client_id', myClientId); }
+                    const wasJoined = net.joined;
+                    net.joined = true;
+                    net.round = msg.round;
+                    count = Number(msg.s) || 0;
+                    showCount();
+                    net.scoreDirty = false;
+                    hideNetBanner();
+                    if (!wasJoined) {
+                        history.replaceState(null, '', location.pathname + '?room=' + net.code);
+                        enterRoomUI();
+                        startNetLoop();
+                        setFrame(1);
+                        toast('เข้าห้องของ ' + (msg.host || 'host') + ' แล้ว! 🏀', 2400);
+                    }
+                    timer.dur = Number(msg.dur) || 0;
+                    setPhase(msg.phase || 'free', Number(msg.ms) || 0);
+                    break;
+                }
+                case 'board':
+                    if (msg.r !== net.round) break;
+                    net.lastBoard = msg;
+                    renderGuestRank(msg);
+                    break;
+                case 'phase': {
+                    if (msg.reset || msg.r !== net.round) {
+                        net.round = msg.r;
+                        count = 0; showCount(); setFrame(1);
+                        net.scoreDirty = false;
+                    }
+                    timer.dur = Number(msg.dur) || 0;
+                    if (msg.phase === 'ended' && timer.phase === 'ended') { updateTimerUI(); break; }
+                    setPhase(msg.phase, Number(msg.ms) || 0);
+                    if (msg.phase === 'ended') guestFlushScore();
+                    if (msg.phase === 'countdown') hideResults();
+                    break;
+                }
+                case 'end':
+                    if (msg.r !== net.round) break;
+                    if (timer.phase !== 'ended') setPhase('ended', 0);
+                    showResults(msg.results || []);
+                    break;
+                case 'reset':
+                    net.round = msg.r;
+                    count = 0; showCount(); setFrame(1);
+                    net.scoreDirty = false;
+                    timer.dur = Number(msg.dur) || 0;
+                    setPhase(msg.phase || 'free', 0);
+                    hideResults();
+                    toast('🔄 หัวห้องรีเซ็ตคะแนน! เริ่มใหม่ที่ 0', 2400);
+                    break;
+                case 'sync':
+                    count = Number(msg.s) || 0;
+                    showCount();
+                    break;
+            }
+        }
+
+        function guestFlushScore() {
+            if (!net.scoreDirty || !net.joined) return;
+            const c = net.hostConn;
+            if (!c || !c.open) return;
+            net.scoreDirty = false;
+            safeSend(c, { t: 'score', s: count, r: net.round });
+        }
+
+        function guestOnHostLost(peer) {
+            if (net.peer !== peer || net.mode !== 'guest' || net.intentionalLeave) return;
+            if (!net.joined) return; // อยู่ระหว่างเข้าห้อง ให้ timeout/error จัดการ
+            net.joined = false;
+            showNetBanner('หลุดจากห้อง ' + net.code + ' (คนสร้างห้องอาจปิดหน้าเว็บ หรือเน็ตหลุด)');
+        }
+
+        function guestFail(msg) {
+            teardownPeer();
+            net.mode = 'solo';
+            setLobbyBusy(false);
+            setLobbyStatus(msg, 'err');
+        }
+
+        // ---------- ระบบจับเวลาแข่ง (หัวห้องตั้งเวลาเอง) ----------
+        //  phase: 'free' = ไม่จับเวลา นับคะแนนตลอด
+        //         'ready' = ตั้งเวลาแล้ว รอหัวห้องกดเริ่ม (กดเล่นได้แต่ไม่นับ)
+        //         'countdown' = นับถอยหลัง 3-2-1
+        //         'playing' = กำลังแข่ง นับคะแนน
+        //         'ended' = หมดเวลา แสดงผล
+        function canCount() {
+            if (net.mode === 'solo') return true;
+            return timer.phase === 'free' || timer.phase === 'playing';
+        }
+
+        function setPhase(phase, ms) {
+            clearTimeout(timer.phaseTimer);
+            const prev = timer.phase;
+            timer.phase = phase;
+            timer.endsAt = ms > 0 ? Date.now() + ms : 0;
+            if (phase === 'countdown') {
+                timer.phaseTimer = setTimeout(onCountdownDone, ms);
+            } else if (phase === 'playing') {
+                if (prev === 'countdown') timer.goFlashUntil = Date.now() + 750;
+                timer.phaseTimer = setTimeout(onPlayingDone, ms);
+            }
+            updateTimerUI();
+            updateHostControls();
+        }
+
+        function onCountdownDone() {
+            if (net.mode === 'host') hostGo();
+            else setPhase('playing', timer.dur * 1000);
+        }
+        function onPlayingDone() {
+            setPhase('ended', 0);
+            if (net.mode === 'guest') guestFlushScore();
+            else if (net.mode === 'host') hostBeginFinish();
+        }
+
+        function resetTimerState() {
+            clearTimeout(timer.phaseTimer);
+            clearTimeout(timer.finishTimer);
+            timer.phase = 'free';
+            timer.endsAt = 0;
+            timer.goFlashUntil = 0;
+            hideResults();
+            updateTimerUI();
+        }
+
+        function hostBroadcastPhase(extra) {
+            const ms = timer.endsAt ? Math.max(0, timer.endsAt - Date.now()) : 0;
+            const msg = Object.assign({ t: 'phase', r: net.round, phase: timer.phase, dur: timer.dur, ms }, extra || {});
+            net.conns.forEach(({ conn }) => safeSend(conn, msg));
+        }
+        function hostSetDuration(sec) {
+            if (net.mode !== 'host') return;
+            if (timer.phase === 'countdown' || timer.phase === 'playing') return;
+            timer.dur = sec;
+            setPhase(sec > 0 ? 'ready' : 'free', 0);
+            hostBroadcastPhase();
+        }
+        function hostClearScores() {
+            net.round += 1;
+            const now = Date.now();
+            net.players.forEach((p) => { p.score = 0; p.lastAt = now; });
+            Array.from(net.players.values()).forEach((p) => { if (!p.online && !p.isHost) net.players.delete(p.id); });
+            count = 0; showCount(); setFrame(1);
+            net.boardDirty = true;
+        }
+        function hostStartRound() {
+            if (net.mode !== 'host' || timer.dur <= 0) return;
+            if (timer.phase === 'countdown' || timer.phase === 'playing') return;
+            clearTimeout(timer.finishTimer);
+            hideResults();
+            hostClearScores();
+            setPhase('countdown', COUNTDOWN_MS);
+            hostBroadcastPhase({ reset: true });
+        }
+        function hostGo() {
+            const now = Date.now();
+            net.players.forEach((p) => { p.lastAt = now; });
+            setPhase('playing', timer.dur * 1000);
+            hostBroadcastPhase();
+        }
+        function hostBeginFinish() {
+            timer.acceptUntil = Date.now() + END_GRACE_MS;
+            hostBroadcastPhase(); // แจ้งทุกคนว่าหมดเวลา
+            clearTimeout(timer.finishTimer);
+            timer.finishTimer = setTimeout(() => {
+                const results = sortedBoard();
+                net.boardDirty = true;
+                net.conns.forEach(({ conn }) => safeSend(conn, { t: 'end', r: net.round, results }));
+                showResults(results);
+            }, END_GRACE_MS);
+        }
+        function hostStopRound() {
+            if (timer.phase === 'countdown') { setPhase('ready', 0); hostBroadcastPhase(); return; }
+            if (timer.phase === 'playing') { clearTimeout(timer.phaseTimer); onPlayingDone(); }
+        }
+        function hostAccepting() {
+            return timer.phase === 'free' || timer.phase === 'playing' ||
+                (timer.phase === 'ended' && Date.now() < timer.acceptUntil);
+        }
+
+        // ---------- UI ของตัวจับเวลา ----------
+        function fmtTime(ms) {
+            const s = Math.max(0, Math.ceil(ms / 1000));
+            return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        }
+        let lastBig = '';
+        function updateTimerUI() {
+            const box = $('timerBox'), info = $('phaseInfo');
+            const ph = timer.phase;
+            const show = net.mode !== 'solo' && ph !== 'free';
+            box.classList.toggle('hidden', !show);
+            box.classList.toggle('inline-flex', show);
+            info.classList.toggle('hidden', !show);
+            const now = Date.now();
+            let t = '', txt = '';
+            if (ph === 'ready') {
+                t = fmtTime(timer.dur * 1000);
+                txt = net.mode === 'host' ? 'กด ▶ เริ่มแข่ง ในแผงอันดับ 🏆' : 'รอหัวห้องกดเริ่ม… (ตอนนี้ยังไม่นับคะแนน)';
+            } else if (ph === 'countdown') {
+                t = fmtTime(timer.dur * 1000); txt = 'เตรียมตัว!';
+            } else if (ph === 'playing') {
+                t = fmtTime(timer.endsAt - now); txt = 'กดรัว ๆ เลย!';
+            } else if (ph === 'ended') {
+                t = '0:00'; txt = '🏁 หมดเวลา!';
+            }
+            $('timerText').textContent = t;
+            info.textContent = txt;
+            box.classList.toggle('timer-urgent', ph === 'playing' && timer.endsAt - now <= 5000);
+
+            // ตัวเลขนับถอยหลังกลางจอ
+            let big = '';
+            if (ph === 'countdown') big = String(Math.max(1, Math.ceil((timer.endsAt - now) / 1000)));
+            else if (ph === 'playing' && now < timer.goFlashUntil) big = 'GO!';
+            const overlay = $('countdownOverlay');
+            if (big) {
+                if (big !== lastBig) {
+                    const el = $('countdownText');
+                    el.textContent = big;
+                    el.classList.remove('cd-pop');
+                    void el.offsetWidth;
+                    el.classList.add('cd-pop');
+                    beep(big === 'GO!' ? 880 : 520, big === 'GO!' ? 0.35 : 0.16);
+                }
+                overlay.classList.remove('hidden'); overlay.classList.add('flex');
+            } else {
+                overlay.classList.add('hidden'); overlay.classList.remove('flex');
+            }
+            lastBig = big;
+        }
+
+        function updateHostControls() {
+            if (net.mode !== 'host') return;
+            const busy = timer.phase === 'countdown' || timer.phase === 'playing';
+            document.querySelectorAll('#durChips button').forEach((b) => {
+                const active = Number(b.dataset.dur) === timer.dur;
+                b.className = 'py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ' +
+                    (active ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-white hover:bg-white/20');
+                b.disabled = busy;
+            });
+            const di = $('durInput');
+            di.disabled = busy;
+            if (document.activeElement !== di) di.value = timer.dur > 0 ? timer.dur : '';
+            $('startRoundBtn').classList.toggle('hidden', timer.dur <= 0 || busy);
+            $('startRoundBtn').textContent = timer.phase === 'ended' ? '▶ เริ่มรอบใหม่' : '▶ เริ่มแข่ง!';
+            $('stopRoundBtn').classList.toggle('hidden', !busy);
+            $('resetAllBtn').disabled = busy;
+        }
+
+        function hideResults() {
+            $('resultsModal').classList.add('hidden');
+            $('resultsModal').classList.remove('flex');
+        }
+        function showResults(results) {
+            const top = results[0] ? results[0].s : 0;
+            const winners = results.filter((r) => r.s === top && top > 0);
+            $('resWinnerLabel').textContent = winners.length > 1 ? 'เสมอกัน!' : 'ผู้ชนะคือ';
+            $('resWinner').textContent = winners.length ? winners.map((w) => w.name).join(' & ') : 'ไม่มีใครกดเลย 😅';
+            $('resWinnerScore').textContent = top > 0 ? top.toLocaleString() + ' ครั้ง' : '';
+            const wa = $('resWinnerAvatar');
+            if (winners.length) { wa.src = avatarURL(winners[0].o); wa.classList.remove('hidden'); }
+            else wa.classList.add('hidden');
+            const list = $('resList');
+            list.textContent = '';
+            results.slice(0, 10).forEach((p, i) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-2 rounded-xl px-3 py-1.5 ' +
+                    (p.id === myClientId ? 'bg-amber-400/20 border border-amber-300/60' : 'bg-white/5');
+                const rk = document.createElement('span');
+                rk.className = 'w-7 text-center ' + (i < 3 ? 'text-lg' : 'text-xs font-extrabold text-slate-400');
+                rk.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
+                const nm = document.createElement('span');
+                nm.className = 'flex-1 truncate font-bold text-sm';
+                nm.textContent = p.name + (p.id === myClientId ? ' (คุณ)' : '');
+                const sc = document.createElement('span');
+                sc.className = 'font-game font-bold tabular-nums';
+                sc.textContent = p.s.toLocaleString();
+                const av = document.createElement('img');
+                av.src = avatarURL(p.o);
+                av.alt = '';
+                av.className = 'w-8 h-8 rounded-lg bg-sky-500/25 shrink-0';
+                li.appendChild(rk); li.appendChild(av); li.appendChild(nm); li.appendChild(sc);
+                list.appendChild(li);
+            });
+            const myIdx = results.findIndex((r) => r.id === myClientId);
+            $('resMine').textContent = myIdx >= 0
+                ? 'คุณได้อันดับ #' + (myIdx + 1) + ' จาก ' + results.length + ' คน (' + results[myIdx].s.toLocaleString() + ' ครั้ง)'
+                : '';
+            $('resAgainBtn').classList.toggle('hidden', net.mode !== 'host');
+            $('resultsModal').classList.remove('hidden');
+            $('resultsModal').classList.add('flex');
+            if (top > 0) playFanfare();
+        }
+
+        // ---------- ร่วมกัน ----------
+        function safeSend(conn, data) {
+            try { if (conn && conn.open) conn.send(data); } catch (e) { /* ignore */ }
+        }
+
+        function describePeerError(err) {
+            const map = {
+                'browser-incompatible': 'เบราว์เซอร์นี้ไม่รองรับ WebRTC',
+                'network': 'ติดต่อเซิร์ฟเวอร์จับคู่ไม่ได้ (ตรวจอินเทอร์เน็ต)',
+                'server-error': 'เซิร์ฟเวอร์จับคู่มีปัญหา ลองใหม่อีกครั้ง',
+                'socket-error': 'การเชื่อมต่อเซิร์ฟเวอร์ขัดข้อง',
+                'socket-closed': 'การเชื่อมต่อเซิร์ฟเวอร์ถูกปิด',
+                'unavailable-id': 'รหัสห้องซ้ำ ลองใหม่อีกครั้ง',
+                'peer-unavailable': 'ไม่พบห้อง',
+                'webrtc': 'เชื่อมต่อ WebRTC ไม่สำเร็จ'
+            };
+            return map[err && err.type] || (err && err.message) || 'ไม่ทราบสาเหตุ';
+        }
+
+        function startNetLoop() {
+            stopNetLoop();
+            let tick = 0;
+            netInterval = setInterval(() => {
+                tick++;
+                if (net.mode === 'guest') {
+                    guestFlushScore();
+                } else if (net.mode === 'host') {
+                    // ส่งตารางอันดับทุก ~HOST_BROADCAST_MS (เฉพาะเมื่อมีการเปลี่ยนแปลง)
+                    if (net.boardDirty && tick % HOST_TICKS === 0) {
+                        net.boardDirty = false;
+                        hostBroadcast();
+                        renderBoard();
+                    }
+                }
+            }, GUEST_SEND_MS);
+        }
+        function stopNetLoop() { if (netInterval) clearInterval(netInterval); netInterval = null; }
+
+        function teardownPeer() {
+            clearTimeout(net.joinTimer);
+            stopNetLoop();
+            net.intentionalLeave = true;
+            try { if (net.peer && !net.peer.destroyed) net.peer.destroy(); } catch (e) {}
+            net.peer = null;
+            net.hostConn = null;
+            net.joined = false;
+            net.conns.clear();
+            resetTimerState();
+        }
+
+        function leaveRoom(skipConfirm) {
+            if (net.mode === 'host' && !skipConfirm) {
+                if (!confirm('ออกจากห้อง? ห้องจะถูกปิด และทุกคนจะหลุดจากห้อง')) return;
+            }
+            teardownPeer();
+            net.mode = 'solo';
+            net.players.clear();
+            net.lastBoard = null;
+            hideNetBanner();
+            history.replaceState(null, '', location.pathname);
+            count = soloCount; showCount(); setFrame(1);
+            exitRoomUI();
+            openLobby();
+        }
+
+        window.addEventListener('beforeunload', (e) => {
+            if (net.mode === 'host' && net.players.size > 1) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // ==========================================
+        // 6. UI: Lobby / แผงอันดับ / แบนเนอร์
+        // ==========================================
+        const nameInput = $('nameInput');
+        const codeInput = $('codeInput');
+        nameInput.value = store.get('pophuss_name', '');
+
+        function requireName() {
+            const name = cleanName(nameInput.value);
+            if (!name) {
+                setLobbyStatus('ใส่ชื่อก่อนนะ จะได้ขึ้นตารางอันดับ', 'err');
+                nameInput.focus();
+                return null;
+            }
+            store.set('pophuss_name', name);
+            return name;
+        }
+
+        function setLobbyStatus(msg, kind) {
+            const el = $('lobbyStatus');
+            el.textContent = msg || '';
+            el.className = 'min-h-[1.5rem] mt-3 text-sm text-center font-bold ' +
+                (kind === 'err' ? 'text-rose-400' : kind === 'ok' ? 'text-emerald-400' : 'text-sky-300');
+        }
+        function setLobbyBusy(b) {
+            $('createBtn').disabled = b;
+            $('joinBtn').disabled = b;
+        }
+        function openLobby() {
+            setLobbyBusy(false);
+            $('lobby').classList.remove('hidden');
+            $('lobby').classList.add('flex');
+        }
+        function closeLobby() {
+            $('lobby').classList.add('hidden');
+            $('lobby').classList.remove('flex');
+            setLobbyStatus('');
+        }
+
+        codeInput.addEventListener('input', () => {
+            const v = cleanCode(codeInput.value);
+            if (codeInput.value !== v) codeInput.value = v;
+        });
+        $('createBtn').addEventListener('click', createRoom);
+        $('joinBtn').addEventListener('click', joinRoomFromLobby);
+        $('soloBtn').addEventListener('click', () => { initAudio(); closeLobby(); });
+
+        function enterRoomUI() {
+            closeLobby();
+            setLobbyBusy(false);
+            const isHost = net.mode === 'host';
+            $('brandChip').classList.add('hidden');
+            $('roomChip').classList.remove('hidden'); $('roomChip').classList.add('flex');
+            $('roomCodeChip').textContent = net.code;
+            $('roomRoleIcon').textContent = isHost ? '👑' : '🏀';
+            $('resetBtn').classList.add('hidden');
+            $('leaveBtn').classList.remove('hidden');
+
+            $('shareBox').classList.toggle('hidden', !isHost);
+            $('hostControls').classList.toggle('hidden', !isHost);
+            $('shareCode').textContent = net.code;
+            $('qrWrap').classList.add('hidden'); $('qrWrap').classList.remove('flex');
+            $('showAllToggle').checked = net.showAll;
+
+            if (isHost) {
+                showBoardPanel(true);
+                $('rankPill').classList.add('hidden'); $('rankPill').classList.remove('inline-flex');
+            } else {
+                showBoardPanel(false);
+                $('rankPill').classList.remove('hidden'); $('rankPill').classList.add('inline-flex');
+                $('rankPillText').textContent = 'กำลังโหลดอันดับ...';
+            }
+            updateHostControls();
+            updateTimerUI();
+        }
+
+        function exitRoomUI() {
+            $('brandChip').classList.remove('hidden');
+            $('roomChip').classList.add('hidden'); $('roomChip').classList.remove('flex');
+            $('resetBtn').classList.remove('hidden');
+            $('leaveBtn').classList.add('hidden');
+            $('rankPill').classList.add('hidden'); $('rankPill').classList.remove('inline-flex');
+            showBoardPanel(false);
+        }
+
+        function showBoardPanel(show) {
+            const panel = $('boardPanel');
+            panel.classList.toggle('off', !show);
+            document.body.classList.toggle('has-board', show);
+            $('boardToggleBtn').classList.toggle('hidden', !show);
+            if (!show) panel.classList.remove('open');
+        }
+
+        $('boardToggleBtn').addEventListener('click', () => $('boardPanel').classList.toggle('open'));
+        $('boardCloseBtn').addEventListener('click', () => $('boardPanel').classList.remove('open'));
+        $('roomChip').addEventListener('click', () => {
+            if (net.mode === 'host') {
+                $('boardPanel').classList.add('open');
+                copyLink();
+            } else {
+                toast('รหัสห้อง: ' + net.code);
+            }
+        });
+
+        function copyLink() {
+            const link = shareLink();
+            const done = () => toast('คัดลอกลิงก์ห้องแล้ว 📋');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(done).catch(() => prompt('คัดลอกลิงก์นี้ส่งให้เพื่อน:', link));
+            } else {
+                prompt('คัดลอกลิงก์นี้ส่งให้เพื่อน:', link);
+            }
+        }
+        $('copyLinkBtn').addEventListener('click', copyLink);
+
+        $('qrToggleBtn').addEventListener('click', () => {
+            const wrap = $('qrWrap');
+            const opening = wrap.classList.contains('hidden');
+            if (opening) {
+                try {
+                    if (typeof qrcode === 'undefined') throw new Error('qr lib missing');
+                    const qr = qrcode(0, 'M');
+                    qr.addData(shareLink());
+                    qr.make();
+                    $('qrImg').src = qr.createDataURL(6, 2);
+                } catch (e) {
+                    toast('สร้าง QR ไม่ได้ ใช้ปุ่มคัดลอกลิงก์แทนนะ');
+                    return;
+                }
+                wrap.classList.remove('hidden'); wrap.classList.add('flex');
+            } else {
+                wrap.classList.add('hidden'); wrap.classList.remove('flex');
+            }
+        });
+
+        $('showAllToggle').addEventListener('change', (e) => {
+            net.showAll = e.target.checked;
+            net.boardDirty = true;
+        });
+        $('resetAllBtn').addEventListener('click', hostResetAll);
+        document.querySelectorAll('#durChips button').forEach((b) => {
+            b.addEventListener('click', () => hostSetDuration(Number(b.dataset.dur)));
+        });
+        $('durInput').addEventListener('change', () => {
+            let v = parseInt($('durInput').value, 10);
+            if (!isFinite(v) || v <= 0) { updateHostControls(); return; }
+            v = Math.max(5, Math.min(600, v));
+            hostSetDuration(v);
+        });
+        $('durInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('durInput').blur(); });
+        $('startRoundBtn').addEventListener('click', hostStartRound);
+        $('stopRoundBtn').addEventListener('click', hostStopRound);
+        $('resCloseBtn').addEventListener('click', hideResults);
+        $('resAgainBtn').addEventListener('click', hostStartRound);
+        $('resultsModal').addEventListener('click', (e) => { if (e.target === $('resultsModal')) hideResults(); });
+
+        const MEDALS = ['🥇', '🥈', '🥉'];
+
+        function renderBoardList(board, meId) {
+            const list = $('boardList');
+            list.textContent = '';
+            const top = Math.max(1, board.length ? board[0].s : 1);
+            const onlineCount = board.filter((b) => b.on).length;
+            $('boardCount').textContent = onlineCount;
+            $('playerCountChip').textContent = onlineCount;
+
+            board.forEach((p, i) => {
+                const li = document.createElement('li');
+                const isMe = p.id === meId;
+                li.className = 'board-row relative rounded-xl px-3 py-2 overflow-hidden border ' +
+                    (isMe ? 'bg-amber-400/15 border-amber-300/60' : 'bg-white/[0.04] border-white/10') +
+                    (p.on ? '' : ' opacity-45');
+
+                const bar = document.createElement('div');
+                bar.className = 'board-bar absolute inset-y-0 left-0 ' + (i === 0 && p.s > 0 ? 'bg-amber-400/20' : 'bg-sky-400/10');
+                bar.style.width = Math.round((p.s / top) * 100) + '%';
+                li.appendChild(bar);
+
+                const row = document.createElement('div');
+                row.className = 'relative flex items-center gap-2.5';
+
+                const rank = document.createElement('span');
+                rank.className = 'w-7 text-center shrink-0 ' + (i < 3 ? 'text-xl' : 'text-sm font-extrabold text-slate-400');
+                rank.textContent = i < 3 ? MEDALS[i] : '#' + (i + 1);
+                row.appendChild(rank);
+
+                const av = document.createElement('img');
+                av.src = avatarURL(p.o);
+                av.alt = '';
+                av.className = 'w-9 h-9 rounded-lg bg-sky-500/25 shrink-0';
+                row.appendChild(av);
+
+                const nameWrap = document.createElement('span');
+                nameWrap.className = 'flex-1 min-w-0 flex items-center gap-1.5';
+                const nm = document.createElement('span');
+                nm.className = 'truncate font-bold text-sm';
+                nm.textContent = p.name;
+                nameWrap.appendChild(nm);
+                if (p.h) {
+                    const tag = document.createElement('span');
+                    tag.className = 'shrink-0 text-[10px] bg-amber-400 text-slate-950 font-extrabold px-1.5 rounded';
+                    tag.textContent = 'HOST';
+                    nameWrap.appendChild(tag);
+                }
+                if (isMe) {
+                    const tag = document.createElement('span');
+                    tag.className = 'shrink-0 text-[10px] bg-sky-400 text-slate-950 font-extrabold px-1.5 rounded';
+                    tag.textContent = 'คุณ';
+                    nameWrap.appendChild(tag);
+                }
+                if (!p.on) {
+                    const tag = document.createElement('span');
+                    tag.className = 'shrink-0 text-[10px] bg-slate-600 text-white font-bold px-1.5 rounded';
+                    tag.textContent = 'ออฟไลน์';
+                    nameWrap.appendChild(tag);
+                }
+                row.appendChild(nameWrap);
+
+                const sc = document.createElement('span');
+                sc.className = 'font-game font-bold text-lg tabular-nums shrink-0 ' + (i === 0 && p.s > 0 ? 'text-amber-300' : 'text-white');
+                sc.textContent = p.s.toLocaleString();
+                row.appendChild(sc);
+
+                li.appendChild(row);
+                list.appendChild(li);
+            });
+
+            if (board.length <= 1 && net.mode === 'host') {
+                const hint = document.createElement('li');
+                hint.className = 'text-center text-xs text-slate-400 py-4 px-3 leading-relaxed';
+                hint.textContent = 'รอเพื่อนเข้าห้อง… ให้เพื่อนเปิดเว็บนี้แล้วกรอกรหัสห้อง หรือสแกน QR Code';
+                list.appendChild(hint);
+            }
+        }
+
+        function renderBoard() {
+            if (net.mode !== 'host') return;
+            renderBoardList(sortedBoard(), myClientId);
+        }
+
+        function renderGuestRank(msg) {
+            const parts = [];
+            if (msg.rank > 0) parts.push('อันดับคุณ #' + msg.rank + ' จาก ' + msg.total);
+            if (msg.leader && msg.full) {
+                parts.push(msg.rank === 1 ? 'คุณนำอยู่! 🔥' : 'ผู้นำ: ' + msg.leader.name + ' (' + msg.leader.s.toLocaleString() + ')');
+            }
+            $('rankPillText').textContent = parts.join(' · ') || 'อยู่ในห้องแล้ว';
+            $('playerCountChip').textContent = msg.full ? msg.full.filter((b) => b.on).length : msg.total;
+
+            if (msg.full) {
+                if ($('boardPanel').classList.contains('off')) showBoardPanel(true);
+                renderBoardList(msg.full, myClientId);
+            } else if (!$('boardPanel').classList.contains('off')) {
+                showBoardPanel(false);
+            }
+        }
+
+        function showNetBanner(text) {
+            $('netBannerText').textContent = text;
+            $('netBanner').classList.remove('hidden');
+            $('netBanner').classList.add('flex');
+        }
+        function hideNetBanner() {
+            $('netBanner').classList.add('hidden');
+            $('netBanner').classList.remove('flex');
+        }
+        $('netRetryBtn').addEventListener('click', () => {
+            const code = net.code, name = net.myName;
+            hideNetBanner();
+            // เก็บหน้าเกมไว้ แค่ต่อใหม่ด้วย client id เดิม (host จะคืนคะแนนเดิมให้)
+            teardownPeer();
+            exitRoomUI();
+            openLobby();
+            codeInput.value = code;
+            joinRoom(code, name);
+        });
+        $('netLobbyBtn').addEventListener('click', () => leaveRoom(true));
+
+        $('leaveBtn').addEventListener('click', () => leaveRoom(false));
+        $('soundToggleBtn').addEventListener('click', toggleSound);
+        $('resetBtn').addEventListener('click', () => {
+            if (net.mode !== 'solo') return;
+            count = 0; soloCount = 0;
+            store.set('roblox_huss_count', '0');
+            showCount(); setFrame(1);
+        });
+
+        // ==========================================
+        // 6.5 ห้องแต่งตัว (หัว / เสื้อ / กางเกง / ลูกบอล)
+        // ==========================================
+        let wardrobeTab = 0;
+        let previewFrame = 1;
+        let previewTimer = null;
+        const THUMB_REGIONS = [
+            { x0: 122, y0: 104, span: 176 },               // หัว
+            { x0: 138, y0: 222, span: 144, noBall: true }, // เสื้อ
+            { x0: 148, y0: 322, span: 124, noBall: true }, // กางเกง
+            null                                            // ลูกบอล (วาดลูกเดี่ยว)
+        ];
+        const thumbCache = new Map();
+        function partThumb(part, idx) {
+            const o = myOutfit.slice();
+            o[part] = idx;
+            const key = part === 3 ? 'ball' + idx : part + ':' + o.join('');
+            if (thumbCache.has(key)) return thumbCache.get(key);
+            const S = 112;
+            const c = document.createElement('canvas');
+            c.width = S; c.height = S;
+            const ctx = c.getContext('2d');
+            if (part === 3) {
+                drawBall(ctx, S / 2, S / 2, S * 0.38, 1, 1, BALLS[idx], 0.35);
+            } else {
+                const r = THUMB_REGIONS[part];
+                const k = S / r.span;
+                ctx.setTransform(k, 0, 0, k, -r.x0 * k, -r.y0 * k);
+                drawCharacter(ctx, POSE_IDLE, { outfit: o, noBall: r.noBall });
+            }
+            let url = '';
+            try { url = c.toDataURL('image/png'); } catch (e) {}
+            thumbCache.set(key, url);
+            return url;
+        }
+
+        function renderWardrobe() {
+            const tabs = $('wardrobeTabs');
+            tabs.textContent = '';
+            OUTFIT_PARTS.forEach((part, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer active:scale-95 ' +
+                    (i === wardrobeTab ? 'bg-sky-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-white');
+                btn.textContent = part.icon + ' ' + part.label;
+                btn.addEventListener('click', () => { wardrobeTab = i; renderWardrobe(); });
+                tabs.appendChild(btn);
+            });
+
+            const part = OUTFIT_PARTS[wardrobeTab];
+            $('wardrobeName').textContent = part.label + ' ที่ใส่อยู่: ' + part.list[myOutfit[wardrobeTab]].name;
+            const grid = $('wardrobeGrid');
+            grid.textContent = '';
+            part.list.forEach((item, idx) => {
+                const sel = myOutfit[wardrobeTab] === idx;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'flex flex-col items-center rounded-2xl p-1.5 border-2 transition-all cursor-pointer active:scale-95 ' +
+                    (sel ? 'border-amber-300 bg-amber-400/20 shadow-lg shadow-amber-400/20' : 'border-white/10 bg-white/5 hover:bg-white/10');
+                const img = document.createElement('img');
+                img.src = partThumb(wardrobeTab, idx);
+                img.alt = item.name;
+                img.className = 'w-full aspect-square rounded-xl bg-sky-500/25';
+                const lb = document.createElement('span');
+                lb.className = 'mt-1 text-[11px] font-bold leading-tight text-center ' + (sel ? 'text-amber-200' : 'text-slate-200');
+                lb.textContent = (sel ? '✓ ' : '') + item.name;
+                btn.appendChild(img);
+                btn.appendChild(lb);
+                btn.addEventListener('click', () => selectOutfitPart(wardrobeTab, idx));
+                grid.appendChild(btn);
+            });
+            renderWardrobePreview();
+        }
+
+        function renderWardrobePreview() {
+            const c = $('wardrobePreview');
+            const W = Math.round(FRAME_W * DPR), H = Math.round(FRAME_H * DPR);
+            if (c.width !== W) { c.width = W; c.height = H; }
+            const ctx = c.getContext('2d');
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            ctx.clearRect(0, 0, FRAME_W, FRAME_H);
+            drawCharacter(ctx, STATIC_POSES[previewFrame], {
+                outfit: myOutfit, impact: previewFrame === 1 ? 0 : 1, impactSide: previewFrame === 2 ? -1 : 1
+            });
+        }
+
+        function previewDribble() {
+            previewFrame = previewFrame === 2 ? 3 : 2;
+            renderWardrobePreview();
+            playHussSound();
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(() => { previewFrame = 1; renderWardrobePreview(); soundIndex = 0; }, 450);
+        }
+
+        function selectOutfitPart(part, idx) {
+            myOutfit[part] = idx;
+            outfitChanged();
+            renderWardrobe();
+            previewDribble();
+        }
+
+        function outfitChanged() {
+            myOutfit = normOutfit(myOutfit);
+            saveOutfit();
+            $('lobbyAvatar').src = avatarURL(myOutfit);
+            if (net.mode === 'host') {
+                const me = net.players.get(myClientId);
+                if (me) { me.outfit = myOutfit.slice(); net.boardDirty = true; }
+            } else if (net.mode === 'guest' && net.joined) {
+                safeSend(net.hostConn, { t: 'outfit', o: myOutfit });
+            }
+        }
+
+        function openWardrobe() {
+            initAudio();
+            previewFrame = 1;
+            renderWardrobe();
+            $('wardrobeModal').classList.remove('hidden');
+            $('wardrobeModal').classList.add('flex');
+        }
+        function closeWardrobe() {
+            $('wardrobeModal').classList.add('hidden');
+            $('wardrobeModal').classList.remove('flex');
+        }
+        function wardrobeOpen() { return !$('wardrobeModal').classList.contains('hidden'); }
+
+        $('wardrobeBtn').addEventListener('click', openWardrobe);
+        $('lobbyWardrobeBtn').addEventListener('click', openWardrobe);
+        $('wardrobeCloseX').addEventListener('click', closeWardrobe);
+        $('wardrobeDoneBtn').addEventListener('click', () => { closeWardrobe(); toast('ใส่ชุดใหม่แล้ว! 😎'); });
+        $('wardrobeModal').addEventListener('click', (e) => { if (e.target === $('wardrobeModal')) closeWardrobe(); });
+        $('wardrobePreview').addEventListener('click', previewDribble);
+        $('wardrobeRandomBtn').addEventListener('click', () => {
+            myOutfit = OUTFIT_PARTS.map((p) => Math.floor(Math.random() * p.list.length));
+            outfitChanged();
+            renderWardrobe();
+            previewDribble();
+        });
+
+        // ==========================================
+        // 7. ดูภาพ 3 เฟรม และดาวน์โหลด PNG
+        // ==========================================
+        const EXPORT_SCALE = 2; // PNG ที่ดาวน์โหลดคมชัด 2 เท่า (840×920 ต่อเฟรม)
+        function renderAllPreviews() {
+            [1, 2, 3].forEach((f) => {
+                const c = $('previewFrame' + f);
+                c.width = FRAME_W * EXPORT_SCALE;
+                c.height = FRAME_H * EXPORT_SCALE;
+                renderRobloxHussFrame(c.getContext('2d'), f, EXPORT_SCALE);
+            });
+            const sheet = $('spriteSheetCanvas');
+            sheet.width = FRAME_W * 3 * EXPORT_SCALE;
+            sheet.height = FRAME_H * EXPORT_SCALE;
+            const sCtx = sheet.getContext('2d');
+            sCtx.clearRect(0, 0, sheet.width, sheet.height);
+            for (let i = 0; i < 3; i++) sCtx.drawImage($('previewFrame' + (i + 1)), i * FRAME_W * EXPORT_SCALE, 0);
+        }
+        function openSpriteModal() {
+            renderAllPreviews();
+            $('spriteModal').classList.remove('hidden');
+            $('spriteModal').classList.add('flex');
+        }
+        function closeSpriteModal() {
+            $('spriteModal').classList.add('hidden');
+            $('spriteModal').classList.remove('flex');
+        }
+        function triggerDownload(canvas, filename) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        window.downloadSpriteSheet = function () {
+            triggerDownload($('spriteSheetCanvas'), 'roblox-huss-3frames-spritesheet.png');
+        };
+        window.downloadSingleFrame = function (n) {
+            const names = { 1: 'roblox-huss-frame1-idle.png', 2: 'roblox-huss-frame2-dribble-left.png', 3: 'roblox-huss-frame3-dribble-right.png' };
+            triggerDownload($('previewFrame' + n), names[n]);
+        };
+        $('openSpriteBtn').addEventListener('click', openSpriteModal);
+        $('closeSpriteBtn').addEventListener('click', closeSpriteModal);
+        $('spriteModal').addEventListener('click', closeSpriteModal);
+        $('spriteModalCard').addEventListener('click', (e) => e.stopPropagation());
+
+        // ==========================================
+        // 8. เริ่มต้น
+        // ==========================================
+        function boot() {
+            setFrame(1);
+            requestAnimationFrame(animLoop);
+            $('lobbyAvatar').src = avatarURL(myOutfit);
+            setInterval(updateTimerUI, 100);
+            const params = new URLSearchParams(location.search);
+            const roomParam = cleanCode(params.get('room'));
+            openLobby();
+            if (roomParam.length === CODE_LEN) {
+                pendingJoinCode = roomParam;
+                codeInput.value = roomParam;
+                setLobbyStatus('ได้รับเชิญเข้าห้อง ' + roomParam + ' — ใส่ชื่อแล้วกด "เข้าร่วม"', 'ok');
+                if (cleanName(nameInput.value)) $('joinBtn').focus(); else nameInput.focus();
+            } else {
+                nameInput.focus();
+            }
+        }
+        if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+    })();
+    </script>
+</body>
+</html>
