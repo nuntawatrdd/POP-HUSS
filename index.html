@@ -2051,6 +2051,7 @@
             for (let i = 0; i < board.length; i++) rankMap.set(board[i].id, i + 1);
             const leader = board[0] ? { name: board[0].name, s: board[0].s } : null;
             net.conns.forEach(({ conn, clientId }) => {
+                if (conn.dataChannel && conn.dataChannel.bufferedAmount > 65536) return;
                 const rank = rankMap.get(clientId) || 0;
                 safeSend(conn, {
                     t: 'board', r: net.round, rank, total, leader,
@@ -2083,8 +2084,7 @@
                 setTimeout(() => { try { conn.close(); } catch (e) {} }, 120);
             }
             net.boardDirty = false;
-            hostBroadcast();
-            renderBoard();
+            renderBoardList(hostBroadcast(), myClientId);
             toast('นำ ' + p.name + ' ออกจากห้องแล้ว');
         }
 
@@ -2504,8 +2504,7 @@
                     // ส่งตารางอันดับทุก ~HOST_BROADCAST_MS (เฉพาะเมื่อมีการเปลี่ยนแปลง)
                     if (net.boardDirty && tick % HOST_TICKS === 0) {
                         net.boardDirty = false;
-                        hostBroadcast();
-                        renderBoard();
+                        renderBoardList(hostBroadcast(), myClientId);
                     }
                 }
             }, GUEST_SEND_MS);
