@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>POP HUSS</title>
+    <title>Pop Huss</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E05A2B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M4.2 14.2c2.8-5.2 8.4-5.2 15.6 0'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PeerJS: WebRTC peer-to-peer (เครื่องคนสร้างห้องทำหน้าที่เป็นเซิร์ฟเวอร์) -->
@@ -13,37 +14,73 @@
     <!-- ฟอนต์ -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Kanit:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Kanit:wght@700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-deep: #12110F;
+            --bg-base: #161513;
+            --bg-card: #1C1A18;
+            --bg-raised: #262421;
+            --bg-hover: #302D29;
+            --hairline: rgba(239, 233, 222, 0.09);
+            --hairline-strong: rgba(239, 233, 222, 0.16);
+            --ink-primary: #EFE9DE;
+            --ink-secondary: #AAA398;
+            --ink-muted: #8A847A;
+            --accent: #E05A2B;
+            --positive: #4CC38A;
+            --destructive: #E5484D;
+            --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+        }
         body {
-            font-family: 'Kanit', sans-serif;
+            font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
             user-select: none;
             -webkit-user-select: none;
             touch-action: manipulation;
             overflow-x: hidden;
+            color: var(--ink-primary);
         }
         input { user-select: text; -webkit-user-select: text; }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+        }
         .font-game { font-family: 'Fredoka', 'Kanit', sans-serif; }
         .pop-text {
             text-shadow: 0 5px 0 #1e1b4b, -2px -2px 0 #1e1b4b, 2px -2px 0 #1e1b4b, -2px 2px 0 #1e1b4b, 2px 2px 0 #1e1b4b;
             transition: transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .pop-scale { transform: scale(1.22) rotate(-2deg); }
-        .pop-scale-alt { transform: scale(1.22) rotate(2deg); }
-        /* พื้นหลังเปลี่ยนสีแบบไล่เฉดลื่น ๆ (ตามจำนวน HUSS) */
+        .stage-score {
+            text-shadow: 0 2px 0 rgba(18, 17, 15, 0.35);
+        }
+        /* พื้นหลังฉากตัวละครเปลี่ยนสีตามจำนวน HUSS */
         @property --bg-a { syntax: '<color>'; inherits: true; initial-value: #7dd3fc; }
         @property --bg-b { syntax: '<color>'; inherits: true; initial-value: #0284c7; }
         .roblox-bg {
             --bg-a: #7dd3fc;
             --bg-b: #0284c7;
             background-color: var(--bg-b);
-            background-image: radial-gradient(circle at 50% 40%, var(--bg-a) 0%, var(--bg-b) 100%);
+            background-image: radial-gradient(circle at 50% 42%, var(--bg-a) 0%, var(--bg-b) 100%);
             transition: --bg-a 0.9s ease, --bg-b 0.9s ease, background-color 0.9s ease;
         }
         .court-floor {
-            background: repeating-linear-gradient(90deg, #d97706 0px, #d97706 48px, #b45309 48px, #b45309 50px);
-            box-shadow: inset 0 12px 20px rgba(0,0,0,0.25);
+            background: repeating-linear-gradient(90deg, #C97A2B 0px, #C97A2B 48px, #A8601C 48px, #A8601C 50px);
+            box-shadow: inset 0 8px 16px rgba(18, 17, 15, 0.25);
         }
+        .surface-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--hairline);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+        }
+        .surface-raised {
+            background-color: var(--bg-raised);
+            border: 1px solid var(--hairline);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .btn-ui {
+            transition: background-color 150ms var(--ease-ui), border-color 150ms var(--ease-ui), color 150ms var(--ease-ui), transform 120ms var(--ease-ui);
+        }
+        .btn-ui:active:not(:disabled) { transform: scale(0.98); }
         @keyframes floatUp {
             0%   { opacity: 1; transform: translate(-50%, 0) scale(0.7) rotate(var(--rot)); }
             60%  { opacity: 1; transform: translate(-50%, -65px) scale(1.15) rotate(var(--rot)); }
@@ -56,50 +93,61 @@
             z-index: 30;
         }
 
-        /* ===== แผงอันดับ (Leaderboard) ===== */
+        /* ===== แผงอันดับ (Warm Charcoal Scoreboard) ===== */
         #boardPanel {
             position: fixed;
             z-index: 40;
             display: flex;
             flex-direction: column;
-            background: rgba(2, 6, 23, 0.92);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 2px solid rgba(255,255,255,0.15);
-            border-radius: 22px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+            background-color: var(--bg-card);
+            border: 1px solid var(--hairline);
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
             overflow: hidden;
         }
         #boardPanel.off { display: none; }
         @media (min-width: 1024px) {
-            #boardPanel { top: 84px; right: 16px; width: 310px; bottom: 92px; }
-            #gameArea > :not(.court-floor) { transition: transform 0.25s ease; }
-            body.has-board #gameArea > :not(.court-floor) { transform: translateX(-165px); }
+            #boardPanel { top: 76px; right: 20px; width: 320px; bottom: 20px; }
+            #gameArea > :not(.court-floor) { transition: transform 240ms var(--ease-ui); }
+            body.has-board #gameArea > :not(.court-floor) { transform: translateX(-168px); }
         }
         @media (max-width: 1023px) {
             #boardPanel {
                 left: 8px; right: 8px; bottom: 8px; max-height: 64vh;
                 transform: translateY(115%);
-                transition: transform 0.25s ease;
+                transition: transform 240ms var(--ease-ui);
             }
             #boardPanel.open { transform: translateY(0); }
         }
-        .board-row { transition: background-color 0.2s; }
-        .board-bar { transition: width 0.25s ease; }
-        @keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-        .live-dot { animation: livePulse 1.2s ease-in-out infinite; }
+        .board-row { transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui); }
+        .board-bar {
+            transform-origin: left center;
+            transition: transform 180ms var(--ease-ui);
+            will-change: transform;
+        }
 
         /* ===== ตัวจับเวลา / นับถอยหลัง / ผลแข่ง ===== */
-        .timer-urgent { background: #dc2626 !important; border-color: #fecaca !important; animation: livePulse 0.5s ease-in-out infinite; }
-        @keyframes cdPop {
-            0% { transform: scale(2); opacity: 0; }
-            30% { transform: scale(0.9); opacity: 1; }
-            45% { transform: scale(1.06); }
-            100% { transform: scale(1); opacity: 0.95; }
+        .timer-urgent {
+            background-color: #2A1617 !important;
+            border-color: var(--destructive) !important;
         }
-        .cd-pop { animation: cdPop 0.6s cubic-bezier(.2,.9,.3,1.2) both; }
-        @keyframes cardIn { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
-        #resultsModal.flex .results-card { animation: cardIn .35s cubic-bezier(.2,1.3,.4,1) both; }
+        .timer-urgent svg,
+        .timer-urgent #timerText {
+            color: #FCA5A5 !important;
+        }
+        @keyframes cdPop {
+            0% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .cd-pop { animation: cdPop 220ms var(--ease-ui) both; }
+        @keyframes cardIn {
+            from { transform: translateY(8px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        #resultsModal.flex .results-card,
+        #wardrobeModal.flex .results-card,
+        #spriteModal.flex #spriteModalCard,
+        #lobby.flex > div { animation: cardIn 220ms var(--ease-ui) both; }
 
         /* ===== ฉลองหลัก 100 ===== */
         @keyframes flashFade { 0% { opacity: .55; } 100% { opacity: 0; } }
@@ -119,143 +167,160 @@
         .confetti { position: fixed; width: 10px; height: 14px; margin: -7px 0 0 -5px; border-radius: 2px; pointer-events: none; z-index: 45; animation: confettiFly 1.3s cubic-bezier(.15,.7,.4,1) forwards; }
     </style>
 </head>
-<body class="roblox-bg min-h-screen flex flex-col justify-between text-white relative overflow-hidden">
+<body class="roblox-bg min-h-screen flex flex-col justify-between text-[#EFE9DE] relative overflow-hidden">
 
     <!-- ================= แถบเมนูด้านบน ================= -->
-    <header class="w-full max-w-5xl mx-auto px-3 sm:px-4 pt-4 pb-2 flex items-center justify-between gap-2 z-20">
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 z-20">
         <!-- โหมดเล่นคนเดียว -->
-        <div id="brandChip" class="flex items-center gap-2 bg-slate-900/75 backdrop-blur-md px-3.5 py-2 rounded-2xl border-2 border-white/20 shadow-lg">
-            <span class="inline-block w-3.5 h-3.5 rounded-sm bg-red-500 rotate-12 border border-white"></span>
-            <span class="font-extrabold tracking-wide text-sm sm:text-base text-amber-300">ROBLOX HUSS EDITION</span>
+        <div id="brandChip" class="flex items-center gap-2.5 bg-[#1C1A18] px-3.5 h-10 rounded-xl border border-[rgba(239,233,222,0.09)]">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                <circle cx="12" cy="12" r="10" fill="#E05A2B"/>
+                <path d="M2 12H22M12 2V22M5.5 4.8C9 8.8 9 15.2 5.5 19.2M18.5 4.8C15 8.8 15 15.2 18.5 19.2" stroke="#161513" stroke-width="1.5"/>
+            </svg>
+            <span class="font-semibold text-[15px] tracking-tight text-[#EFE9DE]">Pop Huss</span>
         </div>
+
         <!-- โหมดห้อง -->
-        <button id="roomChip" type="button" class="hidden items-center gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-2xl border-2 border-amber-300/60 shadow-lg cursor-pointer active:scale-95 transition-all" title="แชร์ห้อง">
-            <span id="roomRoleIcon" class="text-lg">👑</span>
-            <span class="flex flex-col items-start leading-tight">
-                <span class="text-[10px] sm:text-xs text-slate-300">รหัสห้อง</span>
-                <span id="roomCodeChip" class="font-game font-bold tracking-[0.2em] text-amber-300 text-base sm:text-lg">----</span>
+        <button id="roomChip" type="button" class="hidden items-center gap-2.5 bg-[#1C1A18] hover:bg-[#262421] px-3.5 h-10 rounded-xl border border-[rgba(239,233,222,0.14)] cursor-pointer btn-ui" title="แชร์ห้อง">
+            <span id="roomRoleIcon" class="text-[#AAA398] flex items-center"></span>
+            <span class="flex items-baseline gap-2">
+                <span class="text-[12px] text-[#8A847A]">ห้อง</span>
+                <span id="roomCodeChip" class="font-mono-num font-semibold tracking-[0.14em] text-[#EFE9DE] text-[15px]">----</span>
             </span>
-            <span class="ml-1 bg-white/10 rounded-lg px-2 py-0.5 text-xs sm:text-sm font-bold">👥 <span id="playerCountChip">1</span></span>
+            <span class="ml-1 inline-flex items-center gap-1.5 bg-[#262421] border border-[rgba(239,233,222,0.09)] rounded-md px-2 py-0.5 text-[12px] font-mono-num text-[#AAA398]">
+                <svg class="w-3.5 h-3.5 text-[#8A847A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span id="playerCountChip">1</span>
+            </span>
         </button>
 
         <div class="flex items-center gap-2">
             <!-- เปิดแผงอันดับ (จอเล็ก) -->
-            <button id="boardToggleBtn" type="button" class="hidden lg:!hidden bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95 transition-all px-3 py-2 rounded-2xl border-2 border-white/30 shadow-lg font-extrabold text-sm cursor-pointer" title="ดูอันดับ">
-                🏆 <span class="hidden sm:inline">อันดับ</span>
+            <button id="boardToggleBtn" type="button" class="hidden lg:!hidden bg-[#1C1A18] hover:bg-[#262421] text-[#EFE9DE] border border-[rgba(239,233,222,0.14)] px-3 h-9 rounded-lg font-medium text-[13px] cursor-pointer btn-ui inline-flex items-center gap-2" title="ดูอันดับ">
+                <svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span class="hidden sm:inline">อันดับ</span>
             </button>
 
             <!-- แต่งตัว -->
-            <button id="wardrobeBtn" type="button" class="bg-sky-400 hover:bg-sky-300 text-slate-950 active:scale-95 transition-all p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border-2 border-white/40 shadow-lg font-extrabold text-sm cursor-pointer flex items-center gap-1.5" title="แต่งตัว">
-                <span class="text-lg leading-none">👕</span><span class="hidden sm:inline">แต่งตัว</span>
+            <button id="wardrobeBtn" type="button" class="bg-[#1C1A18] hover:bg-[#262421] text-[#EFE9DE] border border-[rgba(239,233,222,0.14)] px-3 h-9 rounded-lg font-medium text-[13px] cursor-pointer btn-ui inline-flex items-center gap-2" title="แต่งตัว">
+                <svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                <span class="hidden sm:inline">แต่งตัว</span>
             </button>
 
             <button id="soundToggleBtn" type="button"
-                class="bg-slate-900/80 hover:bg-slate-800 active:scale-95 transition-all p-2.5 sm:px-4 sm:py-2 rounded-2xl border-2 border-white/25 shadow-lg flex items-center gap-2 cursor-pointer"
-                title="เปิด/ปิดเสียง">
-                <span id="soundIcon" class="text-xl leading-none">🔊</span>
-                <span id="soundLabel" class="hidden sm:inline text-sm font-bold">เสียง: เปิด</span>
+                class="bg-[#1C1A18] hover:bg-[#262421] text-[#EFE9DE] border border-[rgba(239,233,222,0.14)] px-3 h-9 rounded-lg font-medium text-[13px] cursor-pointer btn-ui inline-flex items-center gap-2"
+                title="เปิดหรือปิดเสียง">
+                <span id="soundIcon" class="flex items-center text-[#AAA398]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </span>
+                <span id="soundLabel" class="hidden sm:inline">เสียงเปิด</span>
             </button>
 
             <!-- รีเซ็ต (เฉพาะโหมดคนเดียว) -->
             <button id="resetBtn" type="button"
-                class="bg-rose-600/90 hover:bg-rose-500 active:scale-95 transition-all p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border-2 border-white/25 shadow-lg text-sm font-bold cursor-pointer"
+                class="bg-[#1C1A18] hover:bg-[#262421] text-[#AAA398] hover:text-[#EFE9DE] border border-[rgba(239,233,222,0.14)] px-3 h-9 rounded-lg font-medium text-[13px] cursor-pointer btn-ui inline-flex items-center gap-2"
                 title="รีเซ็ตตัวนับ">
-                🔄 <span class="hidden sm:inline">รีเซ็ต</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span class="hidden sm:inline">รีเซ็ต</span>
             </button>
 
             <!-- ออกจากห้อง -->
             <button id="leaveBtn" type="button"
-                class="hidden bg-slate-900/80 hover:bg-rose-600 active:scale-95 transition-all p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border-2 border-white/25 shadow-lg text-sm font-bold cursor-pointer"
+                class="hidden bg-[#1C1A18] hover:bg-[#262421] text-[#AAA398] hover:text-[#E5484D] border border-[rgba(239,233,222,0.14)] px-3 h-9 rounded-lg font-medium text-[13px] cursor-pointer btn-ui inline-flex items-center gap-2"
                 title="ออกจากห้อง">
-                🚪 <span class="hidden sm:inline">ออกจากห้อง</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                <span class="hidden sm:inline">ออกจากห้อง</span>
             </button>
         </div>
     </header>
 
     <!-- แบนเนอร์แจ้งสถานะการเชื่อมต่อ -->
-    <div id="netBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md bg-rose-600 border-2 border-white/30 rounded-2xl shadow-2xl px-4 py-3 items-center justify-between gap-3">
-        <span id="netBannerText" class="text-sm font-bold">หลุดการเชื่อมต่อ</span>
+    <div id="netBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md bg-[#1C1A18] border border-[#E5484D]/50 rounded-xl shadow-xl px-4 py-3 items-center justify-between gap-3">
+        <span id="netBannerText" class="text-[13px] font-medium text-[#EFE9DE]">หลุดการเชื่อมต่อ</span>
         <div class="flex gap-2 shrink-0">
-            <button id="netRetryBtn" type="button" class="bg-white text-rose-700 font-extrabold text-xs px-3 py-1.5 rounded-xl cursor-pointer">เชื่อมต่อใหม่</button>
-            <button id="netLobbyBtn" type="button" class="bg-rose-900/60 text-white font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">กลับหน้าแรก</button>
+            <button id="netRetryBtn" type="button" class="bg-[#EFE9DE] text-[#161513] font-medium text-[12px] px-3 h-8 rounded-lg cursor-pointer btn-ui">เชื่อมต่อใหม่</button>
+            <button id="netLobbyBtn" type="button" class="bg-[#262421] text-[#AAA398] hover:text-[#EFE9DE] border border-[rgba(239,233,222,0.09)] font-medium text-[12px] px-3 h-8 rounded-lg cursor-pointer btn-ui">กลับหน้าแรก</button>
         </div>
     </div>
 
     <!-- ================= พื้นที่เล่นเกมหลัก ================= -->
     <main id="gameArea" class="flex-1 flex flex-col items-center justify-between w-full relative cursor-pointer select-none pt-2">
         <div class="text-center z-20 pointer-events-none px-4">
-            <h1 class="font-game text-4xl sm:text-6xl font-extrabold tracking-wider text-yellow-300 pop-text uppercase">
-                HUSS HUSS HUSS
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#EFE9DE] stage-score">
+                Huss Huss Huss
             </h1>
-            <div id="counterDisplay" class="font-game text-6xl sm:text-8xl font-extrabold text-white pop-text mt-1 leading-none">0</div>
-            <div class="mt-2 flex flex-col items-center gap-1.5">
-                <div class="inline-flex items-center gap-2 bg-black/40 backdrop-blur-sm px-3.5 py-1 rounded-full text-xs sm:text-sm font-medium text-sky-100 border border-white/15">
-                    <span id="stateBadge" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                    <span id="stateText">เฟรม 1: ยืนถือบาส (คลิก หรือ กดปุ่มใดก็ได้!)</span>
-                </div>
+            <div id="counterDisplay" class="font-mono-num text-6xl sm:text-7xl font-semibold text-[#EFE9DE] stage-score mt-1 leading-none">0</div>
+            <div class="mt-3 flex flex-col items-center gap-2">
                 <!-- อันดับของผู้เล่น (ฝั่งคนที่ join) -->
-                <div id="rankPill" class="hidden items-center gap-2 bg-amber-400 text-slate-950 px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold border-2 border-white/40 shadow">
-                    <span>🏅</span><span id="rankPillText">อันดับ -</span>
+                <div id="rankPill" class="hidden items-center gap-2 bg-[#1C1A18] text-[#EFE9DE] px-3 py-1 rounded-lg text-[13px] font-medium font-mono-num border border-[rgba(239,233,222,0.14)]">
+                    <span class="w-2 h-2 rounded-full bg-[#E05A2B]"></span>
+                    <span id="rankPillText">อันดับ -</span>
                 </div>
                 <!-- ตัวจับเวลาแข่ง -->
-                <div id="timerBox" class="hidden items-center gap-2 bg-slate-950/80 backdrop-blur-sm border-2 border-white/25 px-4 py-1 rounded-2xl shadow-lg">
-                    <span class="text-xl sm:text-2xl">⏱️</span>
-                    <span id="timerText" class="font-game font-bold text-3xl sm:text-4xl tabular-nums leading-tight">0:30</span>
+                <div id="timerBox" class="hidden items-center gap-2.5 bg-[#1C1A18] border border-[rgba(239,233,222,0.14)] px-4 py-1.5 rounded-xl">
+                    <svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M10 2h4"/></svg>
+                    <span id="timerText" class="font-mono-num font-semibold text-2xl sm:text-3xl leading-tight text-[#EFE9DE]">0:30</span>
                 </div>
-                <div id="phaseInfo" class="hidden text-xs sm:text-sm font-bold text-white bg-black/40 rounded-full px-3 py-0.5"></div>
+                <div id="phaseInfo" class="hidden text-[12px] font-medium text-[#EFE9DE] bg-[#1C1A18]/90 border border-[rgba(239,233,222,0.1)] rounded-md px-3 py-1"></div>
             </div>
         </div>
 
         <div id="characterWrapper" class="relative w-full max-w-lg flex-1 flex items-end justify-center z-10 px-4">
-            <canvas id="mainCanvas" class="w-full max-w-[380px] sm:max-w-[430px] h-auto block drop-shadow-2xl"></canvas>
+            <canvas id="mainCanvas" class="w-full max-w-[380px] sm:max-w-[430px] h-auto block"></canvas>
             <div id="floatingContainer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
         </div>
 
-        <div class="w-full h-16 sm:h-20 court-floor border-t-4 border-amber-950 relative z-0 flex items-center justify-center">
-            <div class="w-40 h-2 bg-white/30 rounded-full"></div>
+        <div class="w-full h-16 sm:h-20 court-floor border-t-2 border-[#161513]/60 relative z-0 flex items-center justify-center">
+            <div class="w-40 h-1.5 bg-[#EFE9DE]/25 rounded-full"></div>
         </div>
     </main>
 
     <!-- ================= แผงอันดับเรียลไทม์ ================= -->
     <aside id="boardPanel" class="off">
-        <div class="flex items-center justify-between px-4 pt-3.5 pb-2.5 border-b border-white/10">
+        <div class="flex items-center justify-between px-4 h-12 border-b border-[rgba(239,233,222,0.09)]">
             <div class="flex items-center gap-2">
-                <span class="text-xl">🏆</span>
-                <span class="font-extrabold text-amber-300 text-base">อันดับสด</span>
-                <span class="live-dot w-2 h-2 rounded-full bg-rose-500"></span>
-                <span class="text-[11px] text-slate-400 font-bold">LIVE</span>
+                <svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span class="font-medium text-[#EFE9DE] text-[14px]">อันดับสด</span>
+                <span class="w-2 h-2 rounded-full bg-[#E05A2B]"></span>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-xs text-slate-300 bg-white/10 rounded-lg px-2 py-0.5">👥 <span id="boardCount">1</span> คน</span>
-                <button id="boardCloseBtn" type="button" class="lg:hidden w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 font-bold cursor-pointer">✕</button>
+                <span class="text-[12px] font-mono-num text-[#AAA398] bg-[#262421] border border-[rgba(239,233,222,0.09)] rounded-md px-2 py-0.5"><span id="boardCount">1</span> คน</span>
+                <button id="boardCloseBtn" type="button" class="lg:hidden w-8 h-8 rounded-lg bg-[#262421] hover:bg-[#302D29] text-[#AAA398] hover:text-[#EFE9DE] flex items-center justify-center cursor-pointer btn-ui">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
             </div>
         </div>
 
         <!-- กล่องแชร์ห้อง (เฉพาะคนสร้างห้อง) -->
-        <div id="shareBox" class="hidden px-4 py-3 border-b border-white/10 bg-white/[0.03]">
-            <div class="flex items-center justify-between gap-2">
+        <div id="shareBox" class="hidden px-4 py-3 border-b border-[rgba(239,233,222,0.09)] bg-[#161513]/60">
+            <div class="flex items-center justify-between gap-3">
                 <div>
-                    <div class="text-[11px] text-slate-400">ให้เพื่อนกรอกรหัสนี้</div>
-                    <div id="shareCode" class="font-game text-3xl font-bold tracking-[0.25em] text-white leading-tight">----</div>
+                    <div class="text-[12px] text-[#8A847A]">รหัสเข้าห้อง</div>
+                    <div id="shareCode" class="font-mono-num text-2xl font-semibold tracking-[0.18em] text-[#EFE9DE] leading-tight">----</div>
                 </div>
                 <div class="flex flex-col gap-1.5">
-                    <button id="copyLinkBtn" type="button" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-xl cursor-pointer active:scale-95 transition-all">🔗 คัดลอกลิงก์</button>
-                    <button id="qrToggleBtn" type="button" class="bg-white/10 hover:bg-white/20 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer active:scale-95 transition-all">📱 QR Code</button>
+                    <button id="copyLinkBtn" type="button" class="surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[12px] px-3 h-8 rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        <span>คัดลอกลิงก์</span>
+                    </button>
+                    <button id="qrToggleBtn" type="button" class="surface-raised hover:bg-[#302D29] text-[#AAA398] hover:text-[#EFE9DE] font-medium text-[12px] px-3 h-8 rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+                        <span>QR Code</span>
+                    </button>
                 </div>
             </div>
             <div id="qrWrap" class="hidden mt-3 flex-col items-center">
-                <img id="qrImg" alt="QR Code เข้าห้อง" class="w-40 h-40 rounded-xl bg-white p-1.5" style="image-rendering: pixelated;">
-                <div class="text-[11px] text-slate-400 mt-1.5 text-center">สแกนด้วยมือถือเพื่อเข้าห้องทันที</div>
+                <img id="qrImg" alt="QR Code เข้าห้อง" class="w-40 h-40 rounded-lg bg-[#EFE9DE] p-1.5" style="image-rendering: pixelated;">
+                <div class="text-[12px] text-[#8A847A] mt-2 text-center">สแกนด้วยมือถือเพื่อเข้าห้อง</div>
             </div>
         </div>
 
-        <ol id="boardList" class="flex-1 overflow-y-auto px-2.5 py-2 space-y-1.5"></ol>
+        <ol id="boardList" class="flex-1 overflow-y-auto px-3 py-2 space-y-1.5"></ol>
 
         <!-- ปุ่มควบคุมของคนสร้างห้อง -->
-        <div id="hostControls" class="hidden px-4 py-3 border-t border-white/10 space-y-2.5">
+        <div id="hostControls" class="hidden px-4 py-3 border-t border-[rgba(239,233,222,0.09)] space-y-3 bg-[#161513]/40">
             <!-- ตั้งเวลาแข่ง -->
-            <div class="space-y-2 pb-3 border-b border-white/10">
-                <div class="text-xs font-extrabold text-amber-300">⏱️ ตั้งเวลาแข่งต่อรอบ</div>
+            <div class="space-y-2 pb-3 border-b border-[rgba(239,233,222,0.09)]">
+                <div class="text-[12px] font-medium text-[#AAA398]">ตั้งเวลาแข่งต่อรอบ</div>
                 <div id="durChips" class="grid grid-cols-5 gap-1.5">
                     <button type="button" data-dur="0">ไม่จำกัด</button>
                     <button type="button" data-dur="15">15 วิ</button>
@@ -263,126 +328,129 @@
                     <button type="button" data-dur="60">1 นาที</button>
                     <button type="button" data-dur="120">2 นาที</button>
                 </div>
-                <label class="flex items-center gap-2 text-xs text-slate-300">
-                    <span>หรือกำหนดเอง</span>
+                <label class="flex items-center gap-2 text-[12px] text-[#AAA398]">
+                    <span>กำหนดเอง</span>
                     <input id="durInput" type="number" inputmode="numeric" min="5" max="600" step="1" placeholder="45"
-                        class="w-20 bg-slate-800 border-2 border-slate-600 focus:border-amber-400 outline-none rounded-lg px-2 py-1 text-sm font-bold text-white text-center">
+                        class="w-20 h-8 bg-[#262421] border border-[rgba(239,233,222,0.14)] focus:border-[#E05A2B] outline-none rounded-lg px-2 text-[13px] font-mono-num font-medium text-[#EFE9DE] text-center">
                     <span>วินาที</span>
                 </label>
-                <button id="startRoundBtn" type="button" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base py-2.5 rounded-xl cursor-pointer active:scale-95 transition-all">▶ เริ่มแข่ง!</button>
-                <button id="stopRoundBtn" type="button" class="hidden w-full bg-slate-700 hover:bg-slate-600 font-extrabold text-sm py-2 rounded-xl cursor-pointer active:scale-95 transition-all">⏹ หยุดรอบนี้</button>
+                <button id="startRoundBtn" type="button" class="w-full h-10 bg-[#EFE9DE] hover:bg-white text-[#161513] font-medium text-[14px] rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    <span id="startRoundLabel">เริ่มแข่ง</span>
+                </button>
+                <button id="stopRoundBtn" type="button" class="hidden w-full h-9 surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[13px] rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>
+                    <span>หยุดรอบนี้</span>
+                </button>
             </div>
-            <label class="flex items-center justify-between gap-3 text-xs text-slate-300 cursor-pointer">
-                <span>ให้ผู้เล่นทุกคนเห็นตารางอันดับนี้</span>
-                <input id="showAllToggle" type="checkbox" class="w-4 h-4 accent-amber-400 cursor-pointer">
+            <label class="flex items-center justify-between gap-3 text-[12px] text-[#AAA398] cursor-pointer">
+                <span>ให้ผู้เล่นทุกคนเห็นตารางอันดับ</span>
+                <input id="showAllToggle" type="checkbox" class="w-4 h-4 accent-[#E05A2B] cursor-pointer">
             </label>
-            <button id="resetAllBtn" type="button" class="w-full bg-rose-600 hover:bg-rose-500 font-extrabold text-sm py-2 rounded-xl cursor-pointer active:scale-95 transition-all">🔄 รีเซ็ตคะแนนทุกคน (เริ่มรอบใหม่)</button>
+            <button id="resetAllBtn" type="button" class="w-full h-9 surface-raised hover:bg-[#302D29] text-[#E5484D] font-medium text-[13px] rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>รีเซ็ตคะแนนทุกคน</span>
+            </button>
         </div>
     </aside>
 
-    <!-- ================= แถบด้านล่าง ================= -->
-    <footer class="w-full bg-slate-950/95 border-t-2 border-slate-700 px-4 py-3 z-30">
-        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p class="text-xs sm:text-sm text-slate-300 text-center sm:text-left">
-                💡 <span class="text-amber-300 font-bold">วิธีเล่น:</span> คลิกเมาส์ แตะหน้าจอ หรือกดคีย์บอร์ดรัวๆ เพื่อสลับเคาะบาสซ้าย-ขวา
-            </p>
-            <button type="button" id="openSpriteBtn"
-                class="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
-                <span>🖼️</span><span>ดูภาพ 3 เฟรม & ดาวน์โหลด PNG</span>
-            </button>
-        </div>
-    </footer>
-
     <!-- ================= หน้าแรก (Lobby) ================= -->
-    <div id="lobby" class="fixed inset-0 z-[60] bg-sky-950/70 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-slate-900 border-2 border-white/15 rounded-3xl p-6 shadow-2xl">
-            <div class="text-center">
-                <div class="text-4xl">🏀</div>
-                <h2 class="font-game text-3xl sm:text-4xl font-extrabold text-yellow-300 pop-text mt-1">HUSS HUSS HUSS</h2>
-                <p class="text-sky-200 text-sm mt-2">เปิดห้อง ชวนเพื่อนมาแข่งเคาะบาส แล้วดูอันดับได้แบบเรียลไทม์</p>
+    <div id="lobby" class="fixed inset-0 z-[60] bg-[#12110F]/75 flex items-center justify-center p-4">
+        <div class="w-full max-w-md surface-card rounded-2xl p-6">
+            <div class="flex flex-col items-center text-center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" fill="#E05A2B"/>
+                    <path d="M2 12H22M12 2V22M5.5 4.8C9 8.8 9 15.2 5.5 19.2M18.5 4.8C15 8.8 15 15.2 18.5 19.2" stroke="#161513" stroke-width="1.5"/>
+                </svg>
+                <h2 class="text-[28px] font-semibold tracking-tight text-[#EFE9DE] mt-2 leading-tight">Pop Huss</h2>
+                <p class="text-[#AAA398] text-[14px] mt-1">เปิดห้องแข่งเคาะบาสพร้อมเพื่อนแบบเรียลไทม์</p>
             </div>
 
-            <label for="nameInput" class="block text-sm font-bold text-slate-300 mt-5 mb-1.5">ชื่อของคุณ</label>
-            <input id="nameInput" type="text" maxlength="16" autocomplete="off" placeholder="เช่น ป๊อป"
-                class="w-full bg-slate-800 border-2 border-slate-600 focus:border-amber-400 outline-none rounded-xl px-4 py-3 text-lg font-bold text-white placeholder:text-slate-500">
+            <label for="nameInput" class="block text-[13px] font-medium text-[#AAA398] mt-5 mb-1.5">ชื่อผู้เล่น</label>
+            <input id="nameInput" type="text" maxlength="16" autocomplete="off" placeholder="ชื่อของคุณ"
+                class="w-full h-11 bg-[#262421] border border-[rgba(239,233,222,0.12)] focus:border-[#E05A2B] outline-none rounded-lg px-3.5 text-[15px] font-medium text-[#EFE9DE] placeholder:text-[#8A847A]">
 
-            <button id="lobbyWardrobeBtn" type="button" class="mt-3 w-full flex items-center gap-3 bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-sky-400 rounded-xl px-3 py-2 cursor-pointer transition-all">
-                <img id="lobbyAvatar" alt="" class="w-12 h-12 rounded-lg bg-sky-500/30">
+            <button id="lobbyWardrobeBtn" type="button" class="mt-3 w-full flex items-center gap-3 bg-[#262421] hover:bg-[#302D29] border border-[rgba(239,233,222,0.1)] rounded-xl p-2.5 cursor-pointer btn-ui">
+                <img id="lobbyAvatar" alt="" class="w-11 h-11 rounded-lg bg-[#161513] border border-[rgba(239,233,222,0.08)]">
                 <span class="flex-1 text-left">
-                    <span class="block font-extrabold text-sky-300">👕 แต่งตัวก่อนเล่น</span>
-                    <span class="block text-xs text-slate-400">หัว · เสื้อ · กางเกง · ลูกบอล อย่างละ 7 แบบ</span>
+                    <span class="block text-[14px] font-medium text-[#EFE9DE]">แต่งตัวตัวละคร</span>
+                    <span class="block text-[12px] text-[#8A847A]">หัว เสื้อ กางเกง และลูกบอล อย่างละ 7 แบบ</span>
                 </span>
-                <span class="text-slate-400 text-xl">›</span>
+                <svg class="w-4 h-4 text-[#8A847A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
 
             <button id="createBtn" type="button"
-                class="mt-4 w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-lg py-3 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait">
-                👑 สร้างห้องใหม่
+                class="mt-4 w-full h-11 bg-[#EFE9DE] hover:bg-white text-[#161513] font-medium text-[15px] rounded-lg cursor-pointer btn-ui disabled:opacity-45 disabled:cursor-wait inline-flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>สร้างห้องใหม่</span>
             </button>
 
-            <div class="flex items-center gap-3 my-4 text-xs text-slate-400">
-                <div class="flex-1 h-px bg-slate-700"></div>หรือเข้าห้องของเพื่อน<div class="flex-1 h-px bg-slate-700"></div>
+            <div class="flex items-center gap-3 my-4 text-[12px] text-[#8A847A]">
+                <div class="flex-1 h-px bg-[rgba(239,233,222,0.09)]"></div>หรือเข้าห้องของเพื่อน<div class="flex-1 h-px bg-[rgba(239,233,222,0.09)]"></div>
             </div>
 
             <div class="flex gap-2">
                 <input id="codeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="รหัส 4 หลัก"
-                    class="min-w-0 flex-1 bg-slate-800 border-2 border-slate-600 focus:border-sky-400 outline-none rounded-xl px-4 py-3 text-xl font-game font-bold tracking-[0.3em] uppercase text-white placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-sans placeholder:text-base">
+                    class="min-w-0 flex-1 h-11 bg-[#262421] border border-[rgba(239,233,222,0.12)] focus:border-[#E05A2B] outline-none rounded-lg px-3.5 text-[16px] font-mono-num font-medium tracking-[0.22em] text-[#EFE9DE] placeholder:text-[#8A847A] placeholder:tracking-normal placeholder:font-sans placeholder:text-[14px]">
                 <button id="joinBtn" type="button"
-                    class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold px-5 rounded-xl shadow-lg active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait">
+                    class="surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[14px] px-5 h-11 rounded-lg cursor-pointer btn-ui disabled:opacity-45 disabled:cursor-wait">
                     เข้าร่วม
                 </button>
             </div>
 
-            <p id="lobbyStatus" class="min-h-[1.5rem] mt-3 text-sm text-center font-bold"></p>
+            <p id="lobbyStatus" class="min-h-[1.5rem] mt-3 text-[13px] text-center font-medium"></p>
 
-            <button id="soloBtn" type="button" class="w-full text-sm text-slate-400 hover:text-white underline underline-offset-4 cursor-pointer">
+            <button id="soloBtn" type="button" class="w-full py-1.5 text-[13px] text-[#8A847A] hover:text-[#EFE9DE] transition-colors cursor-pointer">
                 เล่นคนเดียว (ไม่ต้องสร้างห้อง)
             </button>
         </div>
     </div>
 
     <!-- ================= Modal 3 เฟรม ================= -->
-    <div id="spriteModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
-        <div id="spriteModalCard" class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl text-white relative max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+    <div id="spriteModal" class="fixed inset-0 bg-[#12110F]/80 z-[70] hidden items-center justify-center p-4">
+        <div id="spriteModalCard" class="surface-card rounded-2xl max-w-3xl w-full p-5 sm:p-6 text-[#EFE9DE] relative max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-[rgba(239,233,222,0.09)]">
                 <div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-amber-400">ภาพตัวละคร Roblox Huss ทั้ง 3 เฟรม</h2>
-                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">ดาวน์โหลดแบบรวม 3 เฟรมเรียงกัน หรือแยกทีละเฟรมเป็นไฟล์ PNG พื้นหลังโปร่งใสได้</p>
+                    <h2 class="text-[18px] font-semibold text-[#EFE9DE]">ภาพตัวละคร 3 เฟรม</h2>
+                    <p class="text-[13px] text-[#8A847A] mt-0.5">ดาวน์โหลดแบบรวม 3 เฟรม หรือแยกทีละเฟรมเป็นไฟล์ PNG พื้นหลังโปร่งใส</p>
                 </div>
-                <button type="button" id="closeSpriteBtn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg font-bold cursor-pointer">✕</button>
+                <button type="button" id="closeSpriteBtn" class="w-8 h-8 rounded-lg bg-[#262421] hover:bg-[#302D29] border border-[rgba(239,233,222,0.09)] flex items-center justify-center text-[#AAA398] hover:text-[#EFE9DE] cursor-pointer btn-ui">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
             </div>
 
             <div class="mt-4">
-                <div class="flex items-center justify-between mb-2 gap-2">
-                    <span class="text-sm font-bold text-sky-300">1. ภาพรวม 3 เฟรมเรียงต่อกัน (Sprite Sheet)</span>
+                <div class="flex items-center justify-between mb-2.5 gap-2">
+                    <span class="text-[14px] font-medium text-[#AAA398]">1. ภาพรวม 3 เฟรม (Sprite sheet)</span>
                     <button type="button" onclick="downloadSpriteSheet()"
-                        class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
-                        <span>⬇️</span> ดาวน์โหลดภาพรวม (.PNG)
+                        class="bg-[#EFE9DE] hover:bg-white text-[#161513] font-medium text-[13px] px-3.5 h-8 rounded-lg btn-ui cursor-pointer inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        <span>ดาวน์โหลดรวม (.PNG)</span>
                     </button>
                 </div>
-                <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700 flex justify-center overflow-hidden"
-                     style="background-image: radial-gradient(#475569 1px, transparent 1px); background-size: 14px 14px;">
+                <div class="bg-[#161513] rounded-xl p-3 border border-[rgba(239,233,222,0.09)] flex justify-center overflow-hidden"
+                     style="background-image: radial-gradient(rgba(239,233,222,0.12) 1px, transparent 1px); background-size: 14px 14px;">
                     <canvas id="spriteSheetCanvas" class="w-full h-auto max-h-64 object-contain"></canvas>
                 </div>
             </div>
 
             <div class="mt-5">
-                <span class="text-sm font-bold text-sky-300 block mb-2.5">2. แยกดาวน์โหลดทีละเฟรม (พื้นหลังใส)</span>
+                <span class="text-[14px] font-medium text-[#AAA398] block mb-2.5">2. แยกดาวน์โหลดทีละเฟรม</span>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="bg-slate-800 rounded-2xl p-3 border border-slate-700 flex flex-col items-center">
-                        <span class="text-xs font-bold bg-slate-700 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">เฟรม 1: ยืนถือบาส</span>
+                    <div class="bg-[#161513] rounded-xl p-3 border border-[rgba(239,233,222,0.09)] flex flex-col items-center">
+                        <span class="text-[12px] font-medium text-[#AAA398] mb-2">เฟรม 1 · ยืนถือบาส</span>
                         <canvas id="previewFrame1" class="w-36 h-40 object-contain"></canvas>
-                        <button type="button" onclick="downloadSingleFrame(1)" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all active:scale-95 cursor-pointer">⬇️ โหลดเฟรม 1</button>
+                        <button type="button" onclick="downloadSingleFrame(1)" class="mt-2 w-full surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[12px] h-8 rounded-lg btn-ui cursor-pointer">ดาวน์โหลดเฟรม 1</button>
                     </div>
-                    <div class="bg-slate-800 rounded-2xl p-3 border border-slate-700 flex flex-col items-center">
-                        <span class="text-xs font-bold bg-slate-700 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">เฟรม 2: เคาะบาสซ้าย</span>
+                    <div class="bg-[#161513] rounded-xl p-3 border border-[rgba(239,233,222,0.09)] flex flex-col items-center">
+                        <span class="text-[12px] font-medium text-[#AAA398] mb-2">เฟรม 2 · เคาะซ้าย</span>
                         <canvas id="previewFrame2" class="w-36 h-40 object-contain"></canvas>
-                        <button type="button" onclick="downloadSingleFrame(2)" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all active:scale-95 cursor-pointer">⬇️ โหลดเฟรม 2</button>
+                        <button type="button" onclick="downloadSingleFrame(2)" class="mt-2 w-full surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[12px] h-8 rounded-lg btn-ui cursor-pointer">ดาวน์โหลดเฟรม 2</button>
                     </div>
-                    <div class="bg-slate-800 rounded-2xl p-3 border border-slate-700 flex flex-col items-center">
-                        <span class="text-xs font-bold bg-slate-700 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">เฟรม 3: เคาะบาสขวา</span>
+                    <div class="bg-[#161513] rounded-xl p-3 border border-[rgba(239,233,222,0.09)] flex flex-col items-center">
+                        <span class="text-[12px] font-medium text-[#AAA398] mb-2">เฟรม 3 · เคาะขวา</span>
                         <canvas id="previewFrame3" class="w-36 h-40 object-contain"></canvas>
-                        <button type="button" onclick="downloadSingleFrame(3)" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition-all active:scale-95 cursor-pointer">⬇️ โหลดเฟรม 3</button>
+                        <button type="button" onclick="downloadSingleFrame(3)" class="mt-2 w-full surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[12px] h-8 rounded-lg btn-ui cursor-pointer">ดาวน์โหลดเฟรม 3</button>
                     </div>
                 </div>
             </div>
@@ -391,57 +459,67 @@
 
     <!-- นับถอยหลัง 3-2-1 -->
     <div id="countdownOverlay" class="hidden fixed inset-0 z-[55] items-center justify-center pointer-events-none">
-        <div id="countdownText" class="font-game font-extrabold text-yellow-300 pop-text" style="font-size: min(40vw, 15rem); line-height: 1;">3</div>
+        <div id="countdownText" class="font-mono-num font-semibold text-[#EFE9DE] stage-score" style="font-size: min(36vw, 13rem); line-height: 1;">3</div>
     </div>
 
     <!-- ผลการแข่ง -->
-    <div id="resultsModal" class="hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm items-center justify-center p-4">
-        <div class="results-card w-full max-w-sm bg-slate-900 border-2 border-amber-300/50 rounded-3xl p-6 shadow-2xl text-center">
-            <div class="text-5xl">🏆</div>
-            <div class="mt-1 text-amber-300 font-extrabold text-lg">หมดเวลา!</div>
-            <img id="resWinnerAvatar" alt="" class="hidden mx-auto mt-2 w-24 h-24 rounded-2xl bg-sky-500/30 border-2 border-amber-300">
-            <div id="resWinnerLabel" class="mt-2 text-sm text-slate-300">ผู้ชนะคือ</div>
-            <div id="resWinner" class="font-game text-4xl font-extrabold text-yellow-300 pop-text break-words"></div>
-            <div id="resWinnerScore" class="mt-1 text-white font-bold"></div>
-            <ol id="resList" class="mt-4 space-y-1.5 text-left max-h-56 overflow-y-auto"></ol>
-            <div id="resMine" class="mt-3 text-sm font-bold text-sky-300"></div>
-            <div class="mt-5 flex gap-2">
-                <button id="resCloseBtn" type="button" class="flex-1 bg-white/10 hover:bg-white/20 font-bold py-2.5 rounded-xl cursor-pointer">ปิด</button>
-                <button id="resAgainBtn" type="button" class="hidden flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">▶ เล่นอีกรอบ</button>
+    <div id="resultsModal" class="hidden fixed inset-0 z-[65] bg-[#12110F]/75 items-center justify-center p-4">
+        <div class="results-card w-full max-w-md surface-card rounded-2xl p-6 text-center">
+            <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#262421] border border-[rgba(239,233,222,0.1)] mx-auto">
+                <svg class="w-5 h-5 text-[#E05A2B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
+            <div class="mt-2 text-[#AAA398] font-medium text-[13px]">หมดเวลา</div>
+            <img id="resWinnerAvatar" alt="" class="hidden mx-auto mt-3 w-20 h-20 rounded-xl bg-[#262421] border border-[rgba(239,233,222,0.14)]">
+            <div id="resWinnerLabel" class="mt-2 text-[13px] text-[#8A847A]">ผู้ชนะ</div>
+            <div id="resWinner" class="text-[28px] font-semibold text-[#EFE9DE] break-words leading-tight mt-0.5"></div>
+            <div id="resWinnerScore" class="mt-1 text-[#E05A2B] font-mono-num font-medium text-[16px]"></div>
+            <ol id="resList" class="mt-4 space-y-1.5 text-left max-h-64 overflow-y-auto pr-1"></ol>
+            <div id="resMine" class="mt-3 text-[13px] font-medium text-[#AAA398] font-mono-num"></div>
+            <div class="mt-5 flex gap-2.5">
+                <button id="resCloseBtn" type="button" class="flex-1 surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[14px] h-10 rounded-lg cursor-pointer btn-ui">ปิด</button>
+                <button id="resAgainBtn" type="button" class="hidden flex-1 bg-[#EFE9DE] hover:bg-white text-[#161513] font-medium text-[14px] h-10 rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    <span>เล่นอีกรอบ</span>
+                </button>
             </div>
         </div>
     </div>
 
     <!-- ห้องแต่งตัว -->
-    <div id="wardrobeModal" class="hidden fixed inset-0 z-[75] bg-black/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
-        <div class="results-card bg-slate-900 border-2 border-sky-300/40 rounded-3xl w-full max-w-3xl max-h-[94vh] overflow-y-auto shadow-2xl p-4 sm:p-5">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+    <div id="wardrobeModal" class="hidden fixed inset-0 z-[75] bg-[#12110F]/80 items-center justify-center p-3 sm:p-4">
+        <div class="results-card surface-card rounded-2xl w-full max-w-3xl max-h-[94vh] overflow-y-auto p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-[rgba(239,233,222,0.09)]">
                 <div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-sky-300">👕 ห้องแต่งตัว</h2>
-                    <p class="text-xs text-slate-400">เลือกหัว เสื้อ กางเกง และลูกบอลที่ชอบ เพื่อนในห้องจะเห็นชุดของคุณด้วย</p>
+                    <h2 class="text-[18px] font-semibold text-[#EFE9DE]">ห้องแต่งตัว</h2>
+                    <p class="text-[13px] text-[#8A847A]">เลือกหัว เสื้อ กางเกง และลูกบอล ชุดจะแสดงให้เพื่อนในห้องเห็นทันที</p>
                 </div>
-                <button id="wardrobeCloseX" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg font-bold cursor-pointer">✕</button>
+                <button id="wardrobeCloseX" type="button" class="w-8 h-8 rounded-lg bg-[#262421] hover:bg-[#302D29] border border-[rgba(239,233,222,0.09)] flex items-center justify-center text-[#AAA398] hover:text-[#EFE9DE] cursor-pointer btn-ui">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
             </div>
-            <div class="mt-4 grid sm:grid-cols-[230px_1fr] gap-4">
+            <div class="mt-4 grid sm:grid-cols-[230px_1fr] gap-5">
                 <div class="flex flex-col items-center">
-                    <div class="w-full max-w-[200px] sm:max-w-none rounded-2xl p-2 border border-white/10" style="background: radial-gradient(circle at 50% 40%, #7dd3fc, #0284c7);">
+                    <div class="w-full max-w-[200px] sm:max-w-none rounded-xl p-2 border border-[rgba(239,233,222,0.1)]" style="background: radial-gradient(circle at 50% 40%, #7dd3fc, #0284c7);">
                         <canvas id="wardrobePreview" class="w-full h-auto cursor-pointer" title="แตะเพื่อดูท่าเคาะบาส"></canvas>
                     </div>
-                    <div class="text-[11px] text-slate-400 mt-1.5">แตะตัวละครเพื่อดูท่าเคาะบาส</div>
-                    <button id="wardrobeRandomBtn" type="button" class="mt-2 w-full max-w-[200px] sm:max-w-none bg-violet-500 hover:bg-violet-400 font-extrabold text-sm py-2 rounded-xl cursor-pointer active:scale-95 transition-all">🎲 สุ่มชุด</button>
+                    <div class="text-[12px] text-[#8A847A] mt-2">แตะตัวละครเพื่อทดสอบท่าเคาะ</div>
+                    <button id="wardrobeRandomBtn" type="button" class="mt-2.5 w-full max-w-[200px] sm:max-w-none surface-raised hover:bg-[#302D29] text-[#EFE9DE] font-medium text-[13px] h-9 rounded-lg cursor-pointer btn-ui inline-flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
+                        <span>สุ่มชุด</span>
+                    </button>
                 </div>
                 <div>
                     <div id="wardrobeTabs" class="grid grid-cols-4 gap-1.5"></div>
-                    <div id="wardrobeName" class="mt-3 text-sm font-bold text-amber-300"></div>
-                    <div id="wardrobeGrid" class="mt-2 grid grid-cols-4 gap-2"></div>
+                    <div id="wardrobeName" class="mt-3 text-[13px] font-medium text-[#AAA398]"></div>
+                    <div id="wardrobeGrid" class="mt-2.5 grid grid-cols-4 gap-2"></div>
                 </div>
             </div>
-            <button id="wardrobeDoneBtn" type="button" class="mt-4 w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base py-3 rounded-xl cursor-pointer active:scale-[0.98] transition-all">✅ ใส่ชุดนี้เลย!</button>
+            <button id="wardrobeDoneBtn" type="button" class="mt-5 w-full bg-[#EFE9DE] hover:bg-white text-[#161513] font-medium text-[14px] h-10 rounded-lg cursor-pointer btn-ui">ใส่ชุดนี้</button>
         </div>
     </div>
 
     <!-- Toast -->
-    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] bg-slate-900 border-2 border-white/20 text-white text-sm font-bold px-4 py-2.5 rounded-2xl shadow-2xl"></div>
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] surface-card text-[#EFE9DE] text-[13px] font-medium px-4 py-2.5 rounded-xl"></div>
 
     <script>
     (function () {
@@ -460,8 +538,9 @@
         const GUEST_SEND_MS = 120;                  // ผู้เล่นส่งคะแนนให้ host ทุก ๆ 120ms (เฉพาะเมื่อมีการเปลี่ยนแปลง)
         const HOST_BROADCAST_MS = 200;              // host ส่งตารางอันดับให้ทุกคนทุก ๆ 200ms
         const HOST_TICKS = Math.max(1, Math.round(HOST_BROADCAST_MS / GUEST_SEND_MS));
-        const JOIN_TIMEOUT_MS = 12000;
+        const JOIN_TIMEOUT_MS = 15000;
         const SOUND_FILES = ['sounds/huss-1.mp3', 'sounds/huss-2.mp3', 'sounds/huss-3.mp3'];
+        const _qp = new URLSearchParams(location.search);
         const PEER_OPTIONS = {
             debug: 0,
             config: {
@@ -471,6 +550,12 @@
                 ]
             }
         };
+        if (_qp.get('peerHost')) {
+            PEER_OPTIONS.host = _qp.get('peerHost');
+            PEER_OPTIONS.port = Number(_qp.get('peerPort') || 9000);
+            PEER_OPTIONS.path = _qp.get('peerPath') || '/peerjs';
+            PEER_OPTIONS.secure = _qp.get('peerSecure') === '1';
+        }
 
         // localStorage / sessionStorage แบบปลอดภัย
         const store = {
@@ -514,8 +599,6 @@
 
         const $ = (id) => document.getElementById(id);
         const counterDisplay = $('counterDisplay');
-        const stateText = $('stateText');
-        const stateBadge = $('stateBadge');
         const mainCanvas = $('mainCanvas');
         const mainCtx = mainCanvas.getContext('2d');
 
@@ -576,6 +659,7 @@
         const fallbackAudio = SOUND_FILES.map((url) => { const a = new Audio(url); a.preload = 'auto'; return a; });
 
         function initAudio() {
+            if (!soundEnabled) return;
             try {
                 if (!audioCtx) {
                     const AC = window.AudioContext || window.webkitAudioContext;
@@ -614,10 +698,16 @@
             } catch (e) { console.warn('Audio playback skipped:', e); }
         }
 
+        const SVG_VOL_ON = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        const SVG_VOL_OFF = '<svg class="w-4 h-4 text-[#E5484D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
+        const SVG_CROWN = '<svg class="w-4 h-4 text-[#E05A2B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>';
+        const SVG_GUEST = '<svg class="w-4 h-4 text-[#AAA398]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M4.2 14.2c2.8-5.2 8.4-5.2 15.6 0"/><path d="M12 2a14.5 14.5 0 0 0 0 20"/></svg>';
+        const SVG_KICK = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></svg>';
+
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            $('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
-            $('soundLabel').textContent = soundEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+            $('soundIcon').innerHTML = soundEnabled ? SVG_VOL_ON : SVG_VOL_OFF;
+            $('soundLabel').textContent = soundEnabled ? 'เสียงเปิด' : 'เสียงปิด';
             if (soundEnabled) { initAudio(); soundIndex = 0; playHussSound(); }
         }
 
@@ -691,10 +781,10 @@
             { name: 'บอลชายหาด', kind: 'beach', line: 'rgba(30,27,75,0.5)' }
         ];
         const OUTFIT_PARTS = [
-            { label: 'หัว', icon: '🧢', list: HEADS },
-            { label: 'เสื้อ', icon: '👕', list: SHIRTS },
-            { label: 'กางเกง', icon: '👖', list: PANTS },
-            { label: 'ลูกบอล', icon: '🏀', list: BALLS }
+            { label: 'หัว', list: HEADS },
+            { label: 'เสื้อ', list: SHIRTS },
+            { label: 'กางเกง', list: PANTS },
+            { label: 'ลูกบอล', list: BALLS }
         ];
         function normOutfit(o) {
             const out = [0, 0, 0, 0];
@@ -1434,15 +1524,8 @@
         // ==========================================
         function setFrame(frameNumber) {
             currentFrame = frameNumber;
-            if (frameNumber === 1) {
-                poseIdle();
-                stateBadge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-                stateText.textContent = 'เฟรม 1: ยืนถือบาส (พร้อมเคาะ!)';
-            } else {
-                poseImpact(frameNumber);
-                stateBadge.className = 'w-2.5 h-2.5 rounded-full animate-ping ' + (frameNumber === 2 ? 'bg-amber-400' : 'bg-rose-400');
-                stateText.textContent = frameNumber === 2 ? 'เฟรม 2: เคาะบาสซ้าย! (HUSS!)' : 'เฟรม 3: เคาะบาสขวา! (HUSS!)';
-            }
+            if (frameNumber === 1) poseIdle();
+            else poseImpact(frameNumber);
         }
 
         function spawnFloatingText(frameNumber) {
@@ -1677,7 +1760,7 @@
             setPhase(timer.dur > 0 ? 'ready' : 'free', 0);
             startNetLoop();
             renderBoard();
-            toast('สร้างห้อง ' + code + ' แล้ว! ส่งรหัสให้เพื่อนได้เลย', 2600);
+            toast('สร้างห้อง ' + code + ' แล้ว', 2400);
         }
 
         function hostHandleConnection(conn) {
@@ -1702,7 +1785,7 @@
                 } else {
                     p = { id, name, score: 0, online: true, isHost: false, conn, lastAt: Date.now(), outfit: normOutfit(msg.o) };
                     net.players.set(id, p);
-                    toast('👋 ' + name + ' เข้าห้องแล้ว');
+                    toast(name + ' เข้าห้องแล้ว');
                 }
                 net.conns.set(conn.peer, { conn, clientId: id });
                 safeSend(conn, {
@@ -1770,9 +1853,11 @@
         function hostBroadcast() {
             const board = sortedBoard();
             const total = board.length;
+            const rankMap = new Map();
+            for (let i = 0; i < board.length; i++) rankMap.set(board[i].id, i + 1);
             const leader = board[0] ? { name: board[0].name, s: board[0].s } : null;
             net.conns.forEach(({ conn, clientId }) => {
-                const rank = board.findIndex((b) => b.id === clientId) + 1;
+                const rank = rankMap.get(clientId) || 0;
                 safeSend(conn, {
                     t: 'board', r: net.round, rank, total, leader,
                     full: net.showAll ? board : null
@@ -1788,7 +1873,25 @@
             hostClearScores();
             setPhase(timer.dur > 0 ? 'ready' : 'free', 0);
             net.conns.forEach(({ conn }) => safeSend(conn, { t: 'reset', r: net.round, phase: timer.phase, dur: timer.dur }));
-            toast('รีเซ็ตแล้ว! คะแนนทุกคนเป็น 0');
+            toast('รีเซ็ตคะแนนทุกคนเป็น 0 แล้ว');
+        }
+
+        function hostKickPlayer(clientId) {
+            if (net.mode !== 'host') return;
+            const p = net.players.get(clientId);
+            if (!p || p.isHost) return;
+            if (!confirm('นำ "' + p.name + '" ออกจากห้อง?')) return;
+            const conn = p.conn;
+            net.players.delete(clientId);
+            if (conn) {
+                net.conns.delete(conn.peer);
+                safeSend(conn, { t: 'kicked', reason: 'หัวห้องนำคุณออกจากห้องแล้ว' });
+                setTimeout(() => { try { conn.close(); } catch (e) {} }, 120);
+            }
+            net.boardDirty = false;
+            hostBroadcast();
+            renderBoard();
+            toast('นำ ' + p.name + ' ออกจากห้องแล้ว');
         }
 
         // ---------- GUEST ----------
@@ -1867,7 +1970,7 @@
                         enterRoomUI();
                         startNetLoop();
                         setFrame(1);
-                        toast('เข้าห้องของ ' + (msg.host || 'host') + ' แล้ว! 🏀', 2400);
+                        toast('เข้าห้องของ ' + (msg.host || 'หัวห้อง') + ' แล้ว', 2400);
                     }
                     timer.dur = Number(msg.dur) || 0;
                     setPhase(msg.phase || 'free', Number(msg.ms) || 0);
@@ -1903,12 +2006,27 @@
                     timer.dur = Number(msg.dur) || 0;
                     setPhase(msg.phase || 'free', 0);
                     hideResults();
-                    toast('🔄 หัวห้องรีเซ็ตคะแนน! เริ่มใหม่ที่ 0', 2400);
+                    toast('หัวห้องรีเซ็ตคะแนนเริ่มใหม่ที่ 0', 2400);
                     break;
                 case 'sync':
                     count = Number(msg.s) || 0;
                     showCount();
                     break;
+                case 'kicked': {
+                    closeWardrobe();
+                    teardownPeer();
+                    net.mode = 'solo';
+                    net.players.clear();
+                    net.lastBoard = null;
+                    hideNetBanner();
+                    history.replaceState(null, '', location.pathname);
+                    count = soloCount; showCount(); setFrame(1);
+                    exitRoomUI();
+                    openLobby();
+                    setLobbyStatus(msg.reason || 'หัวห้องนำคุณออกจากห้องแล้ว', 'err');
+                    toast('คุณถูกนำออกจากห้องแล้ว', 3000);
+                    break;
+                }
             }
         }
 
@@ -2052,13 +2170,13 @@
             let t = '', txt = '';
             if (ph === 'ready') {
                 t = fmtTime(timer.dur * 1000);
-                txt = net.mode === 'host' ? 'กด ▶ เริ่มแข่ง ในแผงอันดับ 🏆' : 'รอหัวห้องกดเริ่ม… (ตอนนี้ยังไม่นับคะแนน)';
+                txt = net.mode === 'host' ? 'กดเริ่มแข่งในแผงอันดับ' : 'รอหัวห้องกดเริ่ม';
             } else if (ph === 'countdown') {
-                t = fmtTime(timer.dur * 1000); txt = 'เตรียมตัว!';
+                t = fmtTime(timer.dur * 1000); txt = 'เตรียมตัว';
             } else if (ph === 'playing') {
-                t = fmtTime(timer.endsAt - now); txt = 'กดรัว ๆ เลย!';
+                t = fmtTime(timer.endsAt - now); txt = 'กำลังแข่ง';
             } else if (ph === 'ended') {
-                t = '0:00'; txt = '🏁 หมดเวลา!';
+                t = '0:00'; txt = 'หมดเวลา';
             }
             $('timerText').textContent = t;
             info.textContent = txt;
@@ -2067,7 +2185,7 @@
             // ตัวเลขนับถอยหลังกลางจอ
             let big = '';
             if (ph === 'countdown') big = String(Math.max(1, Math.ceil((timer.endsAt - now) / 1000)));
-            else if (ph === 'playing' && now < timer.goFlashUntil) big = 'GO!';
+            else if (ph === 'playing' && now < timer.goFlashUntil) big = 'GO';
             const overlay = $('countdownOverlay');
             if (big) {
                 if (big !== lastBig) {
@@ -2076,7 +2194,7 @@
                     el.classList.remove('cd-pop');
                     void el.offsetWidth;
                     el.classList.add('cd-pop');
-                    beep(big === 'GO!' ? 880 : 520, big === 'GO!' ? 0.35 : 0.16);
+                    beep(big === 'GO' ? 880 : 520, big === 'GO' ? 0.35 : 0.16);
                 }
                 overlay.classList.remove('hidden'); overlay.classList.add('flex');
             } else {
@@ -2090,16 +2208,21 @@
             const busy = timer.phase === 'countdown' || timer.phase === 'playing';
             document.querySelectorAll('#durChips button').forEach((b) => {
                 const active = Number(b.dataset.dur) === timer.dur;
-                b.className = 'py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ' +
-                    (active ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-white hover:bg-white/20');
+                b.className = 'btn-ui py-1.5 rounded-lg text-[11px] font-medium font-mono-num cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ' +
+                    (active ? 'bg-[#E05A2B] text-[#EFE9DE]' : 'surface-raised text-[#AAA398] hover:bg-[#302D29] hover:text-[#EFE9DE]');
                 b.disabled = busy;
             });
             const di = $('durInput');
             di.disabled = busy;
             if (document.activeElement !== di) di.value = timer.dur > 0 ? timer.dur : '';
-            $('startRoundBtn').classList.toggle('hidden', timer.dur <= 0 || busy);
-            $('startRoundBtn').textContent = timer.phase === 'ended' ? '▶ เริ่มรอบใหม่' : '▶ เริ่มแข่ง!';
-            $('stopRoundBtn').classList.toggle('hidden', !busy);
+            const startBtn = $('startRoundBtn');
+            const hideStart = timer.dur <= 0 || busy;
+            startBtn.classList.toggle('hidden', hideStart);
+            startBtn.classList.toggle('inline-flex', !hideStart);
+            $('startRoundLabel').textContent = timer.phase === 'ended' ? 'เริ่มรอบใหม่' : 'เริ่มแข่ง';
+            const stopBtn = $('stopRoundBtn');
+            stopBtn.classList.toggle('hidden', !busy);
+            stopBtn.classList.toggle('inline-flex', busy);
             $('resetAllBtn').disabled = busy;
         }
 
@@ -2110,31 +2233,31 @@
         function showResults(results) {
             const top = results[0] ? results[0].s : 0;
             const winners = results.filter((r) => r.s === top && top > 0);
-            $('resWinnerLabel').textContent = winners.length > 1 ? 'เสมอกัน!' : 'ผู้ชนะคือ';
-            $('resWinner').textContent = winners.length ? winners.map((w) => w.name).join(' & ') : 'ไม่มีใครกดเลย 😅';
+            $('resWinnerLabel').textContent = winners.length > 1 ? 'เสมอกัน' : 'ผู้ชนะคือ';
+            $('resWinner').textContent = winners.length ? winners.map((w) => w.name).join(' & ') : 'ยังไม่มีใครกด';
             $('resWinnerScore').textContent = top > 0 ? top.toLocaleString() + ' ครั้ง' : '';
             const wa = $('resWinnerAvatar');
             if (winners.length) { wa.src = avatarURL(winners[0].o); wa.classList.remove('hidden'); }
             else wa.classList.add('hidden');
             const list = $('resList');
             list.textContent = '';
-            results.slice(0, 10).forEach((p, i) => {
+            results.forEach((p, i) => {
                 const li = document.createElement('li');
-                li.className = 'flex items-center gap-2 rounded-xl px-3 py-1.5 ' +
-                    (p.id === myClientId ? 'bg-amber-400/20 border border-amber-300/60' : 'bg-white/5');
+                li.className = 'flex items-center gap-2 rounded-[10px] px-3 py-1.5 border ' +
+                    (p.id === myClientId ? 'bg-[#262421] border-[#E05A2B]/60' : 'bg-[#161513] border-[rgba(239,233,222,0.08)]');
                 const rk = document.createElement('span');
-                rk.className = 'w-7 text-center ' + (i < 3 ? 'text-lg' : 'text-xs font-extrabold text-slate-400');
-                rk.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
+                rk.className = 'w-8 text-center font-mono-num text-xs font-semibold shrink-0 ' + (i === 0 && p.s > 0 ? 'text-[#E05A2B]' : 'text-[#AAA398]');
+                rk.textContent = '#' + (i + 1);
                 const nm = document.createElement('span');
-                nm.className = 'flex-1 truncate font-bold text-sm';
+                nm.className = 'flex-1 truncate font-medium text-sm text-[#EFE9DE]';
                 nm.textContent = p.name + (p.id === myClientId ? ' (คุณ)' : '');
                 const sc = document.createElement('span');
-                sc.className = 'font-game font-bold tabular-nums';
+                sc.className = 'font-mono-num font-semibold text-sm tabular-nums ' + (i === 0 && p.s > 0 ? 'text-[#E05A2B]' : 'text-[#EFE9DE]');
                 sc.textContent = p.s.toLocaleString();
                 const av = document.createElement('img');
                 av.src = avatarURL(p.o);
                 av.alt = '';
-                av.className = 'w-8 h-8 rounded-lg bg-sky-500/25 shrink-0';
+                av.className = 'w-8 h-8 rounded-[6px] bg-[#262421] shrink-0';
                 li.appendChild(rk); li.appendChild(av); li.appendChild(nm); li.appendChild(sc);
                 list.appendChild(li);
             });
@@ -2143,6 +2266,7 @@
                 ? 'คุณได้อันดับ #' + (myIdx + 1) + ' จาก ' + results.length + ' คน (' + results[myIdx].s.toLocaleString() + ' ครั้ง)'
                 : '';
             $('resAgainBtn').classList.toggle('hidden', net.mode !== 'host');
+            $('resAgainBtn').classList.toggle('inline-flex', net.mode === 'host');
             $('resultsModal').classList.remove('hidden');
             $('resultsModal').classList.add('flex');
             if (top > 0) playFanfare();
@@ -2219,6 +2343,11 @@
                 e.returnValue = '';
             }
         });
+        window.addEventListener('pagehide', () => {
+            if (net.mode === 'guest' && net.peer && !net.peer.destroyed) {
+                try { net.peer.destroy(); } catch (e) {}
+            }
+        });
 
         // ==========================================
         // 6. UI: Lobby / แผงอันดับ / แบนเนอร์
@@ -2241,8 +2370,8 @@
         function setLobbyStatus(msg, kind) {
             const el = $('lobbyStatus');
             el.textContent = msg || '';
-            el.className = 'min-h-[1.5rem] mt-3 text-sm text-center font-bold ' +
-                (kind === 'err' ? 'text-rose-400' : kind === 'ok' ? 'text-emerald-400' : 'text-sky-300');
+            el.className = 'min-h-[1.5rem] mt-3 text-sm text-center font-medium ' +
+                (kind === 'err' ? 'text-[#E5484D]' : kind === 'ok' ? 'text-[#4CC38A]' : 'text-[#AAA398]');
         }
         function setLobbyBusy(b) {
             $('createBtn').disabled = b;
@@ -2274,7 +2403,7 @@
             $('brandChip').classList.add('hidden');
             $('roomChip').classList.remove('hidden'); $('roomChip').classList.add('flex');
             $('roomCodeChip').textContent = net.code;
-            $('roomRoleIcon').textContent = isHost ? '👑' : '🏀';
+            $('roomRoleIcon').innerHTML = isHost ? SVG_CROWN : SVG_GUEST;
             $('resetBtn').classList.add('hidden');
             $('leaveBtn').classList.remove('hidden');
 
@@ -2290,7 +2419,7 @@
             } else {
                 showBoardPanel(false);
                 $('rankPill').classList.remove('hidden'); $('rankPill').classList.add('inline-flex');
-                $('rankPillText').textContent = 'กำลังโหลดอันดับ...';
+                $('rankPillText').textContent = 'กำลังโหลดอันดับ';
             }
             updateHostControls();
             updateTimerUI();
@@ -2303,6 +2432,8 @@
             $('leaveBtn').classList.add('hidden');
             $('rankPill').classList.add('hidden'); $('rankPill').classList.remove('inline-flex');
             showBoardPanel(false);
+            boardRows.forEach((rec) => rec.li.remove());
+            boardRows.clear();
         }
 
         function showBoardPanel(show) {
@@ -2326,7 +2457,7 @@
 
         function copyLink() {
             const link = shareLink();
-            const done = () => toast('คัดลอกลิงก์ห้องแล้ว 📋');
+            const done = () => toast('คัดลอกลิงก์ห้องแล้ว');
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(link).then(done).catch(() => prompt('คัดลอกลิงก์นี้ส่งให้เพื่อน:', link));
             } else {
@@ -2376,83 +2507,151 @@
         $('resAgainBtn').addEventListener('click', hostStartRound);
         $('resultsModal').addEventListener('click', (e) => { if (e.target === $('resultsModal')) hideResults(); });
 
-        const MEDALS = ['🥇', '🥈', '🥉'];
+        const boardRows = new Map();
+        let boardHintEl = null;
+
+        function createBoardRow() {
+            const li = document.createElement('li');
+
+            const bar = document.createElement('div');
+            bar.className = 'board-bar absolute inset-y-0 left-0 w-full';
+            bar.style.transform = 'scaleX(0)';
+            li.appendChild(bar);
+
+            const row = document.createElement('div');
+            row.className = 'relative flex items-center gap-2.5';
+
+            const rank = document.createElement('span');
+            rank.className = 'w-7 text-center shrink-0 font-mono-num text-xs font-semibold';
+            row.appendChild(rank);
+
+            const av = document.createElement('img');
+            av.alt = '';
+            av.className = 'w-9 h-9 rounded-[6px] bg-[#262421] shrink-0';
+            row.appendChild(av);
+
+            const nameWrap = document.createElement('span');
+            nameWrap.className = 'flex-1 min-w-0 flex items-center gap-1.5';
+            const nm = document.createElement('span');
+            nm.className = 'truncate font-medium text-sm text-[#EFE9DE]';
+            nameWrap.appendChild(nm);
+
+            const hostTag = document.createElement('span');
+            hostTag.className = 'hidden shrink-0 text-[10px] bg-[#E05A2B]/15 text-[#E05A2B] border border-[#E05A2B]/30 font-medium px-1.5 py-0.5 rounded-[4px]';
+            hostTag.textContent = 'หัวห้อง';
+            nameWrap.appendChild(hostTag);
+
+            const meTag = document.createElement('span');
+            meTag.className = 'hidden shrink-0 text-[10px] bg-[#302D29] text-[#EFE9DE] font-medium px-1.5 py-0.5 rounded-[4px]';
+            meTag.textContent = 'คุณ';
+            nameWrap.appendChild(meTag);
+
+            const offTag = document.createElement('span');
+            offTag.className = 'hidden shrink-0 text-[10px] bg-[#161513] text-[#8A847A] border border-[rgba(239,233,222,0.09)] font-medium px-1.5 py-0.5 rounded-[4px]';
+            offTag.textContent = 'ออฟไลน์';
+            nameWrap.appendChild(offTag);
+
+            row.appendChild(nameWrap);
+
+            const sc = document.createElement('span');
+            sc.className = 'font-mono-num font-semibold text-base tabular-nums shrink-0';
+            row.appendChild(sc);
+
+            const kickBtn = document.createElement('button');
+            kickBtn.type = 'button';
+            kickBtn.className = 'hidden shrink-0 w-7 h-7 rounded-[6px] text-[#8A847A] hover:text-[#E5484D] hover:bg-[#E5484D]/15 items-center justify-center transition-colors cursor-pointer';
+            kickBtn.title = 'นำออกจากห้อง';
+            kickBtn.setAttribute('aria-label', 'นำออกจากห้อง');
+            kickBtn.innerHTML = SVG_KICK;
+            kickBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (kickBtn.dataset.kickId) hostKickPlayer(kickBtn.dataset.kickId);
+            });
+            row.appendChild(kickBtn);
+
+            li.appendChild(row);
+            return { li, bar, rank, av, nm, hostTag, meTag, offTag, sc, kickBtn, outKey: '' };
+        }
 
         function renderBoardList(board, meId) {
             const list = $('boardList');
-            list.textContent = '';
+            const prevScroll = list.scrollTop;
             const top = Math.max(1, board.length ? board[0].s : 1);
             const onlineCount = board.filter((b) => b.on).length;
             $('boardCount').textContent = onlineCount;
             $('playerCountChip').textContent = onlineCount;
 
+            const seen = new Set();
             board.forEach((p, i) => {
-                const li = document.createElement('li');
+                seen.add(p.id);
+                let rec = boardRows.get(p.id);
+                if (!rec) {
+                    rec = createBoardRow();
+                    boardRows.set(p.id, rec);
+                }
+
                 const isMe = p.id === meId;
-                li.className = 'board-row relative rounded-xl px-3 py-2 overflow-hidden border ' +
-                    (isMe ? 'bg-amber-400/15 border-amber-300/60' : 'bg-white/[0.04] border-white/10') +
-                    (p.on ? '' : ' opacity-45');
+                const isLead = i === 0 && p.s > 0;
+                rec.li.dataset.playerId = p.id;
+                rec.li.className = 'board-row relative rounded-[10px] px-3 py-2 overflow-hidden border ' +
+                    (isMe ? 'bg-[#262421] border-[#E05A2B]/60' : 'bg-[#161513] border-[rgba(239,233,222,0.08)]') +
+                    (p.on ? '' : ' opacity-50');
 
-                const bar = document.createElement('div');
-                bar.className = 'board-bar absolute inset-y-0 left-0 ' + (i === 0 && p.s > 0 ? 'bg-amber-400/20' : 'bg-sky-400/10');
-                bar.style.width = Math.round((p.s / top) * 100) + '%';
-                li.appendChild(bar);
+                rec.bar.className = 'board-bar absolute inset-y-0 left-0 w-full ' +
+                    (isLead ? 'bg-[#E05A2B]/20' : 'bg-[#EFE9DE]/[0.05]');
+                rec.bar.style.transform = 'scaleX(' + (p.s / top).toFixed(4) + ')';
 
-                const row = document.createElement('div');
-                row.className = 'relative flex items-center gap-2.5';
+                rec.rank.className = 'w-7 text-center shrink-0 font-mono-num text-xs font-semibold ' +
+                    (isLead ? 'text-[#E05A2B]' : 'text-[#8A847A]');
+                rec.rank.textContent = '#' + (i + 1);
 
-                const rank = document.createElement('span');
-                rank.className = 'w-7 text-center shrink-0 ' + (i < 3 ? 'text-xl' : 'text-sm font-extrabold text-slate-400');
-                rank.textContent = i < 3 ? MEDALS[i] : '#' + (i + 1);
-                row.appendChild(rank);
-
-                const av = document.createElement('img');
-                av.src = avatarURL(p.o);
-                av.alt = '';
-                av.className = 'w-9 h-9 rounded-lg bg-sky-500/25 shrink-0';
-                row.appendChild(av);
-
-                const nameWrap = document.createElement('span');
-                nameWrap.className = 'flex-1 min-w-0 flex items-center gap-1.5';
-                const nm = document.createElement('span');
-                nm.className = 'truncate font-bold text-sm';
-                nm.textContent = p.name;
-                nameWrap.appendChild(nm);
-                if (p.h) {
-                    const tag = document.createElement('span');
-                    tag.className = 'shrink-0 text-[10px] bg-amber-400 text-slate-950 font-extrabold px-1.5 rounded';
-                    tag.textContent = 'HOST';
-                    nameWrap.appendChild(tag);
+                const outKey = Array.isArray(p.o) ? p.o.join(',') : '0,0,0,0';
+                if (rec.outKey !== outKey) {
+                    rec.outKey = outKey;
+                    rec.av.src = avatarURL(p.o);
                 }
-                if (isMe) {
-                    const tag = document.createElement('span');
-                    tag.className = 'shrink-0 text-[10px] bg-sky-400 text-slate-950 font-extrabold px-1.5 rounded';
-                    tag.textContent = 'คุณ';
-                    nameWrap.appendChild(tag);
-                }
-                if (!p.on) {
-                    const tag = document.createElement('span');
-                    tag.className = 'shrink-0 text-[10px] bg-slate-600 text-white font-bold px-1.5 rounded';
-                    tag.textContent = 'ออฟไลน์';
-                    nameWrap.appendChild(tag);
-                }
-                row.appendChild(nameWrap);
 
-                const sc = document.createElement('span');
-                sc.className = 'font-game font-bold text-lg tabular-nums shrink-0 ' + (i === 0 && p.s > 0 ? 'text-amber-300' : 'text-white');
-                sc.textContent = p.s.toLocaleString();
-                row.appendChild(sc);
+                rec.nm.textContent = p.name;
+                rec.hostTag.classList.toggle('hidden', !p.h);
+                rec.meTag.classList.toggle('hidden', !isMe);
+                rec.offTag.classList.toggle('hidden', !!p.on);
 
-                li.appendChild(row);
-                list.appendChild(li);
+                rec.sc.className = 'font-mono-num font-semibold text-base tabular-nums shrink-0 ' +
+                    (isLead ? 'text-[#E05A2B]' : 'text-[#EFE9DE]');
+                rec.sc.textContent = p.s.toLocaleString();
+
+                const canKick = net.mode === 'host' && !p.h;
+                rec.kickBtn.dataset.kickId = canKick ? p.id : '';
+                rec.kickBtn.classList.toggle('hidden', !canKick);
+                rec.kickBtn.classList.toggle('inline-flex', canKick);
+
+                const curAtIdx = list.children[i];
+                if (curAtIdx !== rec.li) {
+                    list.insertBefore(rec.li, curAtIdx || null);
+                }
             });
 
-            if (board.length <= 1 && net.mode === 'host') {
-                const hint = document.createElement('li');
-                hint.className = 'text-center text-xs text-slate-400 py-4 px-3 leading-relaxed';
-                hint.textContent = 'รอเพื่อนเข้าห้อง… ให้เพื่อนเปิดเว็บนี้แล้วกรอกรหัสห้อง หรือสแกน QR Code';
-                list.appendChild(hint);
+            for (const [id, rec] of boardRows.entries()) {
+                if (!seen.has(id)) {
+                    rec.li.remove();
+                    boardRows.delete(id);
+                }
             }
+
+            if (board.length <= 1 && net.mode === 'host') {
+                if (!boardHintEl) {
+                    boardHintEl = document.createElement('li');
+                    boardHintEl.className = 'text-center text-xs text-[#8A847A] py-4 px-3 leading-relaxed';
+                    boardHintEl.textContent = 'รอเพื่อนเข้าห้อง ส่งรหัสห้องหรือเปิด QR Code ให้เพื่อนสแกน';
+                }
+                if (boardHintEl.parentNode !== list || list.lastElementChild !== boardHintEl) {
+                    list.appendChild(boardHintEl);
+                }
+            } else if (boardHintEl && boardHintEl.parentNode) {
+                boardHintEl.remove();
+            }
+
+            list.scrollTop = prevScroll;
         }
 
         function renderBoard() {
@@ -2464,7 +2663,7 @@
             const parts = [];
             if (msg.rank > 0) parts.push('อันดับคุณ #' + msg.rank + ' จาก ' + msg.total);
             if (msg.leader && msg.full) {
-                parts.push(msg.rank === 1 ? 'คุณนำอยู่! 🔥' : 'ผู้นำ: ' + msg.leader.name + ' (' + msg.leader.s.toLocaleString() + ')');
+                parts.push(msg.rank === 1 ? 'คุณนำอยู่' : 'ผู้นำ: ' + msg.leader.name + ' (' + msg.leader.s.toLocaleString() + ')');
             }
             $('rankPillText').textContent = parts.join(' · ') || 'อยู่ในห้องแล้ว';
             $('playerCountChip').textContent = msg.full ? msg.full.filter((b) => b.on).length : msg.total;
@@ -2549,9 +2748,9 @@
             OUTFIT_PARTS.forEach((part, i) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer active:scale-95 ' +
-                    (i === wardrobeTab ? 'bg-sky-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-white');
-                btn.textContent = part.icon + ' ' + part.label;
+                btn.className = 'btn-ui py-2 rounded-[10px] text-xs sm:text-sm font-medium cursor-pointer ' +
+                    (i === wardrobeTab ? 'bg-[#EFE9DE] text-[#161513]' : 'bg-[#262421] text-[#AAA398] hover:bg-[#302D29] hover:text-[#EFE9DE]');
+                btn.textContent = part.label;
                 btn.addEventListener('click', () => { wardrobeTab = i; renderWardrobe(); });
                 tabs.appendChild(btn);
             });
@@ -2564,15 +2763,15 @@
                 const sel = myOutfit[wardrobeTab] === idx;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'flex flex-col items-center rounded-2xl p-1.5 border-2 transition-all cursor-pointer active:scale-95 ' +
-                    (sel ? 'border-amber-300 bg-amber-400/20 shadow-lg shadow-amber-400/20' : 'border-white/10 bg-white/5 hover:bg-white/10');
+                btn.className = 'btn-ui flex flex-col items-center rounded-[12px] p-1.5 border cursor-pointer ' +
+                    (sel ? 'border-[#E05A2B] bg-[#E05A2B]/15' : 'border-[rgba(239,233,222,0.09)] bg-[#161513] hover:bg-[#262421]');
                 const img = document.createElement('img');
                 img.src = partThumb(wardrobeTab, idx);
                 img.alt = item.name;
-                img.className = 'w-full aspect-square rounded-xl bg-sky-500/25';
+                img.className = 'w-full aspect-square rounded-[8px] bg-[#262421]';
                 const lb = document.createElement('span');
-                lb.className = 'mt-1 text-[11px] font-bold leading-tight text-center ' + (sel ? 'text-amber-200' : 'text-slate-200');
-                lb.textContent = (sel ? '✓ ' : '') + item.name;
+                lb.className = 'mt-1 text-[11px] font-medium leading-tight text-center ' + (sel ? 'text-[#EFE9DE]' : 'text-[#AAA398]');
+                lb.textContent = item.name;
                 btn.appendChild(img);
                 btn.appendChild(lb);
                 btn.addEventListener('click', () => selectOutfitPart(wardrobeTab, idx));
@@ -2636,7 +2835,7 @@
         $('wardrobeBtn').addEventListener('click', openWardrobe);
         $('lobbyWardrobeBtn').addEventListener('click', openWardrobe);
         $('wardrobeCloseX').addEventListener('click', closeWardrobe);
-        $('wardrobeDoneBtn').addEventListener('click', () => { closeWardrobe(); toast('ใส่ชุดใหม่แล้ว! 😎'); });
+        $('wardrobeDoneBtn').addEventListener('click', () => { closeWardrobe(); toast('ใส่ชุดใหม่แล้ว'); });
         $('wardrobeModal').addEventListener('click', (e) => { if (e.target === $('wardrobeModal')) closeWardrobe(); });
         $('wardrobePreview').addEventListener('click', previewDribble);
         $('wardrobeRandomBtn').addEventListener('click', () => {
@@ -2688,7 +2887,8 @@
             const names = { 1: 'roblox-huss-frame1-idle.png', 2: 'roblox-huss-frame2-dribble-left.png', 3: 'roblox-huss-frame3-dribble-right.png' };
             triggerDownload($('previewFrame' + n), names[n]);
         };
-        $('openSpriteBtn').addEventListener('click', openSpriteModal);
+        const openSpriteBtn = $('openSpriteBtn');
+        if (openSpriteBtn) openSpriteBtn.addEventListener('click', openSpriteModal);
         $('closeSpriteBtn').addEventListener('click', closeSpriteModal);
         $('spriteModal').addEventListener('click', closeSpriteModal);
         $('spriteModalCard').addEventListener('click', (e) => e.stopPropagation());
