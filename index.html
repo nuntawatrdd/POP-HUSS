@@ -608,26 +608,33 @@
         mainCanvas.width = Math.round(FRAME_W * DPR);
         mainCanvas.height = Math.round(FRAME_H * DPR);
 
-        // ฉากพื้นหลังเปลี่ยนสีเมื่อ HUSS ถึง 100 / 200 / 300 / 400 / 500
+        // ฉากพื้นหลังเปลี่ยนสีทุก ๆ 50 คะแนน (50 / 100 / 150 / 200 / ...)
+        const THEME_STEP = 50;
         const BG_THEMES = [
-            { at: 0,   a: '#7dd3fc', b: '#0284c7', name: 'ฟ้าใส' },
-            { at: 100, a: '#c4b5fd', b: '#6d28d9', name: 'ม่วงเวทมนตร์' },
-            { at: 200, a: '#f9a8d4', b: '#be185d', name: 'ชมพูซากุระ' },
-            { at: 300, a: '#86efac', b: '#047857', name: 'เขียวป่า' },
-            { at: 400, a: '#fdba74', b: '#c2410c', name: 'ส้มพระอาทิตย์ตก' },
-            { at: 500, a: '#fde047', b: '#1e1b4b', name: 'ตำนานทองคำ' }
+            { a: '#7dd3fc', b: '#0284c7', name: 'ฟ้าใส' },
+            { a: '#5eead4', b: '#0f766e', name: 'เขียวมิ้นต์' },
+            { a: '#c4b5fd', b: '#6d28d9', name: 'ม่วงเวทมนตร์' },
+            { a: '#f9a8d4', b: '#be185d', name: 'ชมพูซากุระ' },
+            { a: '#fdba74', b: '#c2410c', name: 'ส้มพระอาทิตย์ตก' },
+            { a: '#86efac', b: '#047857', name: 'เขียวป่า' },
+            { a: '#fca5a5', b: '#b91c1c', name: 'แดงเพลิง' },
+            { a: '#93c5fd', b: '#1d4ed8', name: 'น้ำเงินกาแล็กซี' },
+            { a: '#fde047', b: '#b45309', name: 'เหลืองอำพัน' },
+            { a: '#fde047', b: '#1e1b4b', name: 'ตำนานทองคำ' }
         ];
         function themeLevel(c) {
-            let lv = 0;
-            for (let i = 0; i < BG_THEMES.length; i++) if (c >= BG_THEMES[i].at) lv = i;
-            return lv;
+            return Math.floor(Math.max(0, c) / THEME_STEP);
+        }
+        function themeForLevel(lv) {
+            return BG_THEMES[lv % BG_THEMES.length];
         }
         let currentTheme = -1;
         function applyTheme(lv) {
             if (lv === currentTheme) return;
             currentTheme = lv;
-            document.body.style.setProperty('--bg-a', BG_THEMES[lv].a);
-            document.body.style.setProperty('--bg-b', BG_THEMES[lv].b);
+            const t = themeForLevel(lv);
+            document.body.style.setProperty('--bg-a', t.a);
+            document.body.style.setProperty('--bg-b', t.b);
         }
 
         function showCount() {
@@ -975,6 +982,125 @@
             ctx.beginPath();
             ctx.ellipse(-R * 0.34, -R * 0.42, R * 0.26, R * 0.13, -0.55, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
+        }
+
+        function drawFlameTongue(ctx, bx, by, w, h, sway) {
+            const hw = w * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(bx, by + hw * 0.35);
+            ctx.bezierCurveTo(bx - hw * 1.15, by, bx - hw * 0.9, by - h * 0.45, bx + sway, by - h);
+            ctx.bezierCurveTo(bx + hw * 0.9, by - h * 0.45, bx + hw * 1.15, by, bx, by + hw * 0.35);
+            ctx.closePath();
+        }
+
+        function drawBallFireBack(ctx, x, y, r, fire, now, velX) {
+            const t = (now || 0) * 0.001;
+            const lean = Math.max(-18, Math.min(18, -(velX || 0) * 0.025));
+            const s = 0.65 + fire * 0.5;
+            ctx.save();
+
+            // ไอความร้อนรอบลูกบอล (คุมให้อยู่ภายในขอบ Canvas ไม่ถูกตัดเป็นกรอบสี่เหลี่ยม)
+            const haloY = y - r * 0.62;
+            const haloR = r * (1.35 + fire * 0.32);
+            const halo = ctx.createRadialGradient(x, haloY, r * 0.15, x, haloY, haloR);
+            halo.addColorStop(0, 'rgba(255, 145, 30, ' + (0.42 * fire).toFixed(3) + ')');
+            halo.addColorStop(0.4, 'rgba(249, 115, 22, ' + (0.18 * fire).toFixed(3) + ')');
+            halo.addColorStop(0.74, 'rgba(239, 68, 68, ' + (0.04 * fire).toFixed(3) + ')');
+            halo.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(x, haloY, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // เปลวไฟพื้นหลัง 7 ลิ้น (ชั้นนอก/กลาง/ใน)
+            const tongues = [
+                { ox: -0.78, oy: 0.25, w: 0.62, h: 1.45, ph: 0.4 },
+                { ox: 0.78,  oy: 0.25, w: 0.62, h: 1.45, ph: 2.1 },
+                { ox: -0.48, oy: 0.05, w: 0.84, h: 1.95, ph: 1.2 },
+                { ox: 0.48,  oy: 0.05, w: 0.84, h: 1.95, ph: 3.4 },
+                { ox: -0.18, oy: -0.1, w: 1.02, h: 2.35, ph: 2.8 },
+                { ox: 0.18,  oy: -0.1, w: 1.02, h: 2.35, ph: 4.5 },
+                { ox: 0,     oy: 0.05, w: 1.25, h: 2.65, ph: 0.9 }
+            ];
+            ctx.globalAlpha = Math.min(1, fire * 1.15);
+            tongues.forEach((fg) => {
+                const flick = 0.88 + 0.18 * Math.sin(t * 17 + fg.ph);
+                const sway = lean * 1.15 + Math.sin(t * 14 + fg.ph * 1.3) * 6 * s + fg.ox * 8;
+                const bx = x + fg.ox * r * 0.92;
+                const by = y + fg.oy * r;
+                const w = fg.w * r * (0.9 + fire * 0.2);
+                const h = fg.h * r * s * flick;
+
+                const og = ctx.createLinearGradient(bx, by, bx + sway, by - h);
+                og.addColorStop(0, '#dc2626');
+                og.addColorStop(0.55, '#f97316');
+                og.addColorStop(1, '#facc15');
+                ctx.fillStyle = og;
+                ctx.strokeStyle = '#7c2d12';
+                ctx.lineWidth = 2.6;
+                drawFlameTongue(ctx, bx, by, w, h, sway);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fde047';
+                drawFlameTongue(ctx, bx + sway * 0.08, by - 2, w * 0.62, h * 0.72, sway * 0.75);
+                ctx.fill();
+            });
+
+            // สะเก็ดและควันไฟด้านหลัง
+            for (let i = 0; i < fireParticles.length; i++) {
+                const pt = fireParticles[i];
+                if (pt.front) continue;
+                ctx.globalAlpha = clamp01(pt.life * 0.85 * fire);
+                ctx.fillStyle = pt.hue === 0 ? '#f97316' : '#facc15';
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r * (0.4 + pt.life * 0.6), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawBallFireFront(ctx, x, y, r, fire, now) {
+            const t = (now || 0) * 0.001;
+            ctx.save();
+            // ขอบเรืองไฟด้านหน้าลูกบอล
+            ctx.strokeStyle = 'rgba(253, 224, 71, ' + (0.46 * fire).toFixed(3) + ')';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(x, y, Math.max(4, r - 1.5), 0, Math.PI * 2);
+            ctx.stroke();
+
+            // ลิ้นไฟบาง ๆ ด้านหน้าขอบล่างลูกบอล
+            ctx.globalAlpha = Math.min(0.85, fire * 0.78);
+            [
+                { ox: -0.52, oy: 0.45, w: 0.48, h: 1.0, ph: 1.1 },
+                { ox: 0,     oy: 0.55, w: 0.58, h: 1.15, ph: 2.7 },
+                { ox: 0.52,  oy: 0.45, w: 0.48, h: 1.0, ph: 4.1 }
+            ].forEach((fg) => {
+                const flick = 0.86 + 0.18 * Math.sin(t * 20 + fg.ph);
+                const sway = Math.sin(t * 16 + fg.ph) * 5;
+                const bx = x + fg.ox * r * 0.85;
+                const by = y + fg.oy * r;
+                const fgGrad = ctx.createLinearGradient(bx, by, bx + sway, by - fg.h * r * (0.65 + fire * 0.45));
+                fgGrad.addColorStop(0, 'rgba(251, 146, 60, 0.92)');
+                fgGrad.addColorStop(0.65, 'rgba(253, 224, 71, 0.88)');
+                fgGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                ctx.fillStyle = fgGrad;
+                drawFlameTongue(ctx, bx, by, fg.w * r, fg.h * r * (0.65 + fire * 0.45) * flick, sway);
+                ctx.fill();
+            });
+
+            // ประกายไฟด้านหน้า
+            for (let i = 0; i < fireParticles.length; i++) {
+                const pt = fireParticles[i];
+                if (!pt.front) continue;
+                ctx.globalAlpha = clamp01(pt.life * 0.95 * fire);
+                ctx.fillStyle = pt.hue === 2 ? '#fef9c3' : '#fde047';
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r * (0.45 + pt.life * 0.55), 0, Math.PI * 2);
+                ctx.fill();
+            }
             ctx.restore();
         }
 
@@ -1350,8 +1476,11 @@
 
             // ---------- ลูกบอล (หมุนตามการเคลื่อนที่) ----------
             if (!fx.noBall) {
+                const bx = P.ballX, by = P.ballY + breath;
+                if (fx.fire > 0.02) drawBallFireBack(ctx, bx, by, BALL_R, fx.fire, fx.now, fx.ballVelX);
                 const rot = (P.ballY - 304) * 0.035 + (P.ballX - CX) * 0.012;
-                drawBall(ctx, P.ballX, P.ballY + breath, BALL_R, P.ballSX, P.ballSY, BL, rot);
+                drawBall(ctx, bx, by, BALL_R, P.ballSX, P.ballSY, BL, rot);
+                if (fx.fire > 0.02) drawBallFireFront(ctx, bx, by, BALL_R, fx.fire, fx.now);
             }
 
             if (fx.impact > 0.01) {
@@ -1433,11 +1562,64 @@
             stiff: 1,
             zoom: 1, zoomVel: 0,
             impact: 0, impactSide: -1, impactAt: 0,
+            fire: 0, fireAcc: 0,
             blink: 0, blinkStart: 0, nextBlink: 0,
             last: 0
         };
         ANIM_KEYS.forEach((k) => { anim.vel[k] = 0; });
         let relaxTimer = null;
+        const clickTimes = [];
+        const fireParticles = [];
+
+        function resetBallFire() {
+            clickTimes.length = 0;
+            fireParticles.length = 0;
+            anim.fire = 0;
+            anim.fireAcc = 0;
+        }
+
+        function updateBallFire(now, dt, bx, by, velX) {
+            while (clickTimes.length && now - clickTimes[0] > 1000) clickTimes.shift();
+            const cps = clickTimes.length;
+            const targetFire = cps >= 6 ? Math.min(1, 0.35 + (cps - 6) * 0.13) : 0;
+            const rate = targetFire > anim.fire ? 8 : 3.5;
+            anim.fire += (targetFire - anim.fire) * Math.min(1, dt * rate);
+            if (anim.fire < 0.01) anim.fire = 0;
+
+            const lean = Math.max(-18, Math.min(18, -velX * 0.025));
+            if (anim.fire > 0.02) {
+                anim.fireAcc += dt * (18 + anim.fire * 28);
+                while (anim.fireAcc >= 1 && fireParticles.length < 48) {
+                    anim.fireAcc -= 1;
+                    const ang = Math.random() * Math.PI * 2;
+                    const dist = BALL_R * (0.45 + Math.random() * 0.65);
+                    const isEmber = Math.random() < 0.38;
+                    fireParticles.push({
+                        x: bx + Math.cos(ang) * dist * 0.85,
+                        y: by + Math.sin(ang) * dist * 0.55 - BALL_R * 0.15,
+                        vx: lean * 1.1 + (Math.random() - 0.5) * 34,
+                        vy: -(65 + Math.random() * 110 + anim.fire * 55),
+                        r: isEmber ? (2.2 + Math.random() * 2.6) : (5 + Math.random() * 7) * (0.65 + anim.fire * 0.45),
+                        life: 1,
+                        decay: isEmber ? (1.8 + Math.random() * 1.4) : (2.2 + Math.random() * 1.4),
+                        front: isEmber || Math.random() < 0.28,
+                        hue: isEmber ? 2 : (Math.random() < 0.5 ? 0 : 1)
+                    });
+                }
+                if (fireParticles.length >= 48) anim.fireAcc = 0;
+            } else {
+                anim.fireAcc = 0;
+            }
+            for (let i = fireParticles.length - 1; i >= 0; i--) {
+                const pt = fireParticles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vx += (lean * 0.8 - pt.vx * 1.5) * dt;
+                pt.vy -= 40 * dt;
+                pt.life -= pt.decay * dt;
+                if (pt.life <= 0) fireParticles.splice(i, 1);
+            }
+        }
 
         function stepAnim(dt) {
             const sm = anim.stiff;
@@ -1494,9 +1676,20 @@
                 ballSX: anim.cur.ballSX / stretch
             });
 
+            updateBallFire(now, dt, P.ballX, P.ballY + breath, anim.vel.ballX || 0);
+
             mainCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
             mainCtx.clearRect(0, 0, FRAME_W, FRAME_H);
-            drawCharacter(mainCtx, P, { breath, zoom: anim.zoom, impact: anim.impact, impactSide: anim.impactSide, blink: anim.blink });
+            drawCharacter(mainCtx, P, {
+                breath,
+                zoom: anim.zoom,
+                impact: anim.impact,
+                impactSide: anim.impactSide,
+                blink: anim.blink,
+                fire: anim.fire,
+                now,
+                ballVelX: anim.vel.ballX || 0
+            });
             requestAnimationFrame(animLoop);
         }
 
@@ -1549,9 +1742,9 @@
             ], { duration: 300, easing: 'cubic-bezier(.18,1.5,.4,1)' });
         }
 
-        // ฉลองเมื่อถึง 100 / 200 / 300 / 400 / 500
+        // ฉลองเมื่อถึงทุก ๆ 50 คะแนน (50 / 100 / 150 / ...)
         function celebrateMilestone(lv) {
-            const t = BG_THEMES[lv];
+            const t = themeForLevel(lv);
             const flash = document.createElement('div');
             flash.className = 'flash';
             document.body.appendChild(flash);
@@ -1561,7 +1754,7 @@
             banner.className = 'milestone-banner';
             const big = document.createElement('div');
             big.className = 'font-game font-extrabold text-6xl sm:text-8xl text-white pop-text whitespace-nowrap';
-            big.textContent = t.at + ' HUSS!';
+            big.textContent = (lv * THEME_STEP) + ' HUSS!';
             const sub = document.createElement('div');
             sub.className = 'mt-2 inline-block bg-black/45 rounded-full px-4 py-1 text-sm sm:text-base font-extrabold text-yellow-200';
             sub.textContent = '🎉 ปลดล็อกฉาก: ' + t.name;
@@ -1615,6 +1808,7 @@
             }
 
             lastDribbleSide = nextFrame;
+            clickTimes.push(performance.now());
             setFrame(nextFrame);
             playHussSound();
             spawnFloatingText(nextFrame);
@@ -1992,7 +2186,7 @@
                 case 'phase': {
                     if (msg.reset || msg.r !== net.round) {
                         net.round = msg.r;
-                        count = 0; showCount(); setFrame(1);
+                        count = 0; showCount(); setFrame(1); resetBallFire();
                         net.scoreDirty = false;
                     }
                     timer.dur = Number(msg.dur) || 0;
@@ -2009,7 +2203,7 @@
                     break;
                 case 'reset':
                     net.round = msg.r;
-                    count = 0; showCount(); setFrame(1);
+                    count = 0; showCount(); setFrame(1); resetBallFire();
                     net.scoreDirty = false;
                     timer.dur = Number(msg.dur) || 0;
                     setPhase(msg.phase || 'free', 0);
@@ -2123,7 +2317,7 @@
             const now = Date.now();
             net.players.forEach((p) => { p.score = 0; p.lastAt = now; });
             Array.from(net.players.values()).forEach((p) => { if (!p.online && !p.isHost) net.players.delete(p.id); });
-            count = 0; showCount(); setFrame(1);
+            count = 0; showCount(); setFrame(1); resetBallFire();
             net.boardDirty = true;
         }
         function hostStartRound() {
@@ -2711,7 +2905,7 @@
             if (net.mode !== 'solo') return;
             count = 0; soloCount = 0;
             store.set('roblox_huss_count', '0');
-            showCount(); setFrame(1);
+            showCount(); setFrame(1); resetBallFire();
         });
 
         // ==========================================
