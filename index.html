@@ -538,15 +538,17 @@
         const GUEST_SEND_MS = 120;                  // ผู้เล่นส่งคะแนนให้ host ทุก ๆ 120ms (เฉพาะเมื่อมีการเปลี่ยนแปลง)
         const HOST_BROADCAST_MS = 200;              // host ส่งตารางอันดับให้ทุกคนทุก ๆ 200ms
         const HOST_TICKS = Math.max(1, Math.round(HOST_BROADCAST_MS / GUEST_SEND_MS));
-        const JOIN_TIMEOUT_MS = 15000;
+        const JOIN_TIMEOUT_MS = 20000;
         const SOUND_FILES = ['sounds/huss-1.mp3', 'sounds/huss-2.mp3', 'sounds/huss-3.mp3'];
         const _qp = new URLSearchParams(location.search);
         const PEER_OPTIONS = {
             debug: 0,
             config: {
-                iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' }
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'turn:<host>:80',                username: '<user>', credential: '<pass>' },
+                { urls: 'turn:<host>:443?transport=tcp', username: '<user>', credential: '<pass>' }
                 ]
             }
         };
@@ -1933,6 +1935,14 @@
             peer.on('open', () => {
                 const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
                 net.hostConn = conn;
+                setTimeout(() => {
+                    const pc = conn.peerConnection;
+                    if (pc) pc.addEventListener('iceconnectionstatechange', () => {
+                        if (pc.iceConnectionState === 'failed' && !net.joined) {
+                            guestFail('เจอห้องแล้วแต่ต่อตรงไม่ได้ (เครือข่ายบล็อก WebRTC)');
+                        }
+                    });
+                }, 0);        
                 conn.on('open', () => {
                     safeSend(conn, { t: 'join', id: myClientId, name, o: myOutfit });
                 });
